@@ -144,7 +144,8 @@
         "properties":  { "type": ["array", "null"], "items": { "type": "string" } },
         "existingId": { "type": "string", "description": "For alreadyExists: the id of the existing object that carries the conflicting value (RFC 8620 §5.3)." },
         "invalidRecipients": { "type": "array", "items": { "type": "string" }, "description": "For EmailSubmission/set invalidRecipients: the addresses of the envelope rcptTo that are not valid to send to (RFC 8621 §7.5)." },
-        "suppressedRecipients": { "type": "array", "items": { "type": "string" }, "description": "For EmailSubmission/set invalidRecipients: the recipient addresses the stack refuses because they are on its suppression list." }
+        "suppressedRecipients": { "type": "array", "items": { "type": "string" }, "description": "For EmailSubmission/set invalidRecipients: the recipient addresses the stack refuses because they are on its suppression list." },
+        "notFound": { "type": "array", "items": { "type": "string" }, "description": "For the Email/set create blobNotFound error: every blobId referenced by an EmailBodyPart that could not be found (RFC 8621 4.6)." }
       },
       "required": ["type"],
       "additionalProperties": true
