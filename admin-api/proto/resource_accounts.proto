@@ -37,6 +37,12 @@ service ResourceAccountsService {
   // ListDelegates lists all delegates for a resource account.
   rpc ListDelegates(ListDelegatesRequest) returns (ListDelegatesResponse);
 
+  // ListDelegatedAccounts lists the resource accounts a principal holds delegate access to through its own grants
+  // (the inverse of ListDelegates), each with the principal's access level. Access the principal only has through
+  // membership of a group is not included: list the principal's groups with GroupsService.ListGroupsForMember and
+  // call this for each group. Personal accounts are never listed. Admin only; tenant from the caller's context.
+  rpc ListDelegatedAccounts(ListDelegatedAccountsRequest) returns (ListDelegatedAccountsResponse);
+
   // AddResourceAccountCapability idempotently adds a new JMAP capability to a resource account and provisions the required resources.
   rpc AddResourceAccountCapability(AddResourceAccountCapabilityRequest) returns (AddResourceAccountCapabilityResponse);
 }
@@ -222,6 +228,22 @@ message ListDelegatesRequest {
 
 message ListDelegatesResponse {
   repeated Delegate delegates = 1;
+}
+
+// DelegatedAccount is a resource account a principal reaches through its own delegate grant, with the level it holds there.
+message DelegatedAccount {
+  ResourceAccount resource_account = 1;
+  DelegateAccessLevel access_level = 2;  // MANAGE when the principal holds the manage right, otherwise the level of its mailbox rights
+}
+
+// ListDelegatedAccountsRequest names the principal whose delegate grants to list.
+message ListDelegatedAccountsRequest {
+  string principal_id = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];  // usr_ or grp_; same rule as AddDelegateRequest.principal_id
+}
+
+// ListDelegatedAccountsResponse returns the resource accounts the principal holds delegate access to.
+message ListDelegatedAccountsResponse {
+  repeated DelegatedAccount delegated_accounts = 1;  // arbitrary order; empty when the principal holds none, and for an unknown principal
 }
 
 message AddResourceAccountCapabilityRequest {

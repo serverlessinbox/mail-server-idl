@@ -24,6 +24,10 @@ service IdpUsersService {
 
   // DeleteIdpUser removes an IdP user account.
   rpc DeleteIdpUser(DeleteIdpUserRequest) returns (DeleteIdpUserResponse);
+
+  // ListIdpGroups lists the groups of the identity provider that an admin may name when creating a user.
+  // Implementations that cannot list groups do not serve the method; a caller treats 404 or any error as "no suggestions".
+  rpc ListIdpGroups(ListIdpGroupsRequest) returns (ListIdpGroupsResponse);
 }
 
 message IdpUser {
@@ -93,3 +97,22 @@ message DeleteIdpUserRequest {
 }
 
 message DeleteIdpUserResponse {}
+
+// IdpGroup is one group of the identity provider, offered as a suggestion when adding a user. Listing it grants nothing.
+message IdpGroup {
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 128}];
+  optional string description = 2 [(validate.rules).string.max_len = 2048];
+}
+
+// ListIdpGroupsRequest asks for one page of the identity provider's groups.
+message ListIdpGroupsRequest {
+  optional int32 page_size = 1 [(validate.rules).int32 = {gte: 1, lte: 60}];  // 60 is Cognito's ListGroups limit
+  optional string page_token = 2 [(validate.rules).string.max_len = 2048];
+}
+
+// ListIdpGroupsResponse returns one page of the identity provider's groups.
+message ListIdpGroupsResponse {
+  repeated IdpGroup groups = 1;
+  // Pass as page_token to fetch the next page; empty when the listing is complete.
+  string next_page_token = 2;
+}

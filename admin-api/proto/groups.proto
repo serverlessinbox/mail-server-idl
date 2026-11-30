@@ -30,6 +30,9 @@ service GroupsService {
 
   // ListGroupMembers lists all user principals that are members of a group.
   rpc ListGroupMembers(ListGroupMembersRequest) returns (ListGroupMembersResponse);
+
+  // ListGroupsForMember returns the access groups a user belongs to (the inverse of ListGroupMembers). Admin only; tenant from the caller's context.
+  rpc ListGroupsForMember(ListGroupsForMemberRequest) returns (ListGroupsForMemberResponse);
 }
 
 // GroupPrincipal represents a group principal.
@@ -157,4 +160,14 @@ message ListGroupMembersRequest {
 message ListGroupMembersResponse {
   // members: All user principals that are currently members of the group.
   repeated GroupMember members = 1;
+}
+
+// ListGroupsForMemberRequest names the user whose group memberships to list.
+message ListGroupsForMemberRequest {
+  string member_id = 1 [(validate.rules).string = {min_len: 1, pattern: "^usr_[a-zA-Z0-9_-]{21}$"}];  // same rule as AddGroupMemberRequest.member_id
+}
+
+// ListGroupsForMemberResponse returns the groups the user belongs to.
+message ListGroupsForMemberResponse {
+  repeated GroupPrincipal groups = 1;  // arbitrary order; empty when the user is in none
 }
