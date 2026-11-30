@@ -23,7 +23,6 @@ export class GoTypeMapper {
     'EmailId',
     'MailboxId',
     'ThreadId',
-    'JmapDate',
     'Date',
     'UTCDate',
     'SubmissionId',
