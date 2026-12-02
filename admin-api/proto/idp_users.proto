@@ -17,12 +17,14 @@ service IdpUsersService {
   rpc CreateIdpUser(CreateIdpUserRequest) returns (CreateIdpUserResponse);
 
   // SetIdpUserEnabled enables/disables an IdP user.
+  // Refused with ERROR_CODE_FORBIDDEN when enabled is false and username is the caller's own sign-in user.
   rpc SetIdpUserEnabled(SetIdpUserEnabledRequest) returns (SetIdpUserEnabledResponse);
 
   // SetIdpUserPassword sets a user's password (admin-driven; avoids email dependency).
   rpc SetIdpUserPassword(SetIdpUserPasswordRequest) returns (SetIdpUserPasswordResponse);
 
   // DeleteIdpUser removes an IdP user account.
+  // Refused with ERROR_CODE_FORBIDDEN when username is the caller's own sign-in user.
   rpc DeleteIdpUser(DeleteIdpUserRequest) returns (DeleteIdpUserResponse);
 
   // ListIdpGroups lists the groups of the identity provider that an admin may name when creating a user.

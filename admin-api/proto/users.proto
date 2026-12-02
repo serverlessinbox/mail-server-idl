@@ -14,10 +14,10 @@ service UsersService {
   // GetUser retrieves a specific user together with their primary account context.
   rpc GetUser(GetUserRequest) returns (GetUserResponse);
 
-  // UpdateUser updates user properties. Optionally renames the user's primary account.
+  // UpdateUser updates user properties. Optionally renames the user's primary account. Refused with ERROR_CODE_FORBIDDEN, before any change, when the caller sets is_active to false or is_admin to false on their own user.
   rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
 
-  // DeleteUser soft-deletes a user. Set purge_data=true to also destroy the primary account and all mailbox data.
+  // DeleteUser soft-deletes a user. Set purge_data=true to also destroy the primary account and all mailbox data. Refused with ERROR_CODE_FORBIDDEN, before any change, when user_id is the caller's own user, with or without purge_data.
   rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
 
   // AddUserAccountCapability idempotently adds a new JMAP capability to the user's primary account and provisions the required resources.
@@ -116,9 +116,9 @@ message UpdateUserRequest {
   }];
   // display_name: New display name for the user. Omit to leave unchanged.
   optional string display_name = 2 [(validate.rules).string.max_len = 100];
-  // is_active: Set to false to suspend the user's access.
+  // is_active: Set to false to suspend the user's access. Refused for the caller's own user; true is allowed.
   optional bool is_active = 4;
-  // is_admin: Set to true to grant or revoke administrative privileges.
+  // is_admin: Set to true to grant or revoke administrative privileges. Revoking is refused for the caller's own user; granting is allowed. Where the identity provider owns the admin group, its membership replaces this flag at the person's next sign-in.
   optional bool is_admin = 5;
   // account_name: When set, renames the user's primary account.
   optional string account_name = 6 [(validate.rules).string = {
@@ -133,7 +133,7 @@ message UpdateUserResponse {
 }
 
 message DeleteUserRequest {
-  // user_id: The user to delete (usr_ prefix).
+  // user_id: The user to delete (usr_ prefix). The caller's own user is refused.
   string user_id = 1 [(validate.rules).string = {
     min_len: 1
     pattern: "^usr_[a-zA-Z0-9_-]{21}$"
