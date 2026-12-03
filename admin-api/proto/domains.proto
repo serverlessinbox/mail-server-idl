@@ -113,6 +113,13 @@ message Domain {
   // Account that receives mail sent to any address on this domain that has no alias.
   // Unset means catch-all is off. Changed only through SetDomainCatchAll.
   optional string catch_all_account_id = 19;
+
+  // Result of the last live DNS check, stored on the domain; unset when no check ever ran.
+  // Written by GetDomain with include_dns_validation and by ApplyDomainRecords.
+  // ListDomains returns these without checking DNS; clients that need the current answer call GetDomain
+  // with include_dns_validation.
+  optional bool dns_required_valid = 20;     // All required records were valid at the last check
+  optional bool dns_recommended_valid = 21;  // All recommended records were valid at the last check
 }
 
 message DNSApplyState {
