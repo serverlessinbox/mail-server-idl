@@ -61,6 +61,10 @@ managed:
       value: github.com/serverlessinbox/mail-server-idl/admin-api/monitoring;monitoringv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
+      path: failed_messages.proto
+      value: github.com/serverlessinbox/mail-server-idl/admin-api/failed_messages;failedmessagesv1
+      module: buf.build/serverlessinbox/mail-server-idl-admin-api
+    - file_option: go_package
       path: resource_accounts.proto
       value: github.com/serverlessinbox/mail-server-idl/admin-api/resource_accounts;resourceaccountsv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api

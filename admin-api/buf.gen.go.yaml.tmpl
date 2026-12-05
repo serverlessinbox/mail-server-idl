@@ -55,6 +55,10 @@ managed:
       value: @GO_PACKAGE_PREFIX@/monitoring;monitoringv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
+      path: failed_messages.proto
+      value: @GO_PACKAGE_PREFIX@/failed_messages;failedmessagesv1
+      module: buf.build/serverlessinbox/mail-server-idl-admin-api
+    - file_option: go_package
       path: resource_accounts.proto
       value: @GO_PACKAGE_PREFIX@/resource_accounts;resourceaccountsv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api

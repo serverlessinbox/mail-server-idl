@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package failedmessages.v1;
+
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+// FailedMessageQueue names what a waiting queue holds. A queue the install does not
+// configure is absent from lists and answers NOT_FOUND to every operation.
+enum FailedMessageQueue {
+  FAILED_MESSAGE_QUEUE_UNSPECIFIED = 0;
+  FAILED_MESSAGE_QUEUE_INBOUND_MAIL = 1;
+  FAILED_MESSAGE_QUEUE_OUTBOUND_MAIL = 2;
+  FAILED_MESSAGE_QUEUE_AUDIT_EVENTS = 3;
+  FAILED_MESSAGE_QUEUE_SES_EVENTS = 4;
+  FAILED_MESSAGE_QUEUE_SEARCH_INDEXING = 5;
+}
+
+enum RedriveState {
+  REDRIVE_STATE_UNSPECIFIED = 0;
+  REDRIVE_STATE_RUNNING = 1;
+  REDRIVE_STATE_COMPLETED = 2;
+  REDRIVE_STATE_CANCELLING = 3;
+  REDRIVE_STATE_CANCELLED = 4;
+  REDRIVE_STATE_FAILED = 5;
+}
+
+message FailedMessageQueueInfo {
+  FailedMessageQueue queue = 1;
+  // Approximate number of messages waiting, including ones being handled right now.
+  int64 failed_count = 2;
+  // True when StartRedrive works on this queue (it is the failure queue of another queue).
+  bool can_redrive = 3;
+  // True when ReplaySesEvents works on this queue.
+  bool can_replay = 4;
+}
+
+message ListFailedMessageQueuesRequest {}
+
+// Queues in FailedMessageQueue number order; only configured queues.
+message ListFailedMessageQueuesResponse {
+  repeated FailedMessageQueueInfo queues = 1;
+}
+
+message GetFailedMessageAgesRequest {}
+
+message FailedMessageAge {
+  FailedMessageQueue queue = 1;
+  // Approximate age of the oldest message in seconds, from the queue's metric.
+  int64 oldest_age_seconds = 2;
+}
+
+// Only configured queues whose metric has a value in the last 15 minutes, in FailedMessageQueue number order.
+message GetFailedMessageAgesResponse {
+  repeated FailedMessageAge ages = 1;
+}
+
+message SampleFailedMessagesRequest {
+  FailedMessageQueue queue = 1 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
+  // 0 means 10.
+  int32 max_messages = 2 [(validate.rules).int32 = {gte: 0, lte: 10}];
+}
+
+message FailedMessageInfo {
+  string message_id = 1;
+  // When the message first entered its queue (for a mail queue, shortly before it failed).
+  google.protobuf.Timestamp arrived_at = 2;
+  // How many times the message was received.
+  int32 receive_count = 3;
+}
+
+// A sample, not a page: the queue returns an unordered subset; repeated calls may repeat messages.
+// Never contains the message body or any attribute other than the three above.
+message SampleFailedMessagesResponse {
+  repeated FailedMessageInfo messages = 1;
+}
+
+message StartRedriveRequest {
+  FailedMessageQueue queue = 1 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
+}
+message StartRedriveResponse {}
+
+message RedriveStatus {
+  RedriveState state = 1;
+  int64 moved_count = 2;
+  // Messages to move when the task started.
+  int64 total_count = 3;
+  google.protobuf.Timestamp started_at = 4;
+}
+
+message GetRedriveStatusRequest {
+  FailedMessageQueue queue = 1 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
+}
+message GetRedriveStatusResponse {
+  // Unset when the queue was never moved back.
+  optional RedriveStatus latest = 1;
+}
+
+message CancelRedriveRequest {
+  FailedMessageQueue queue = 1 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
+}
+message CancelRedriveResponse {}
+
+message ReplaySesEventsRequest {
+  // 0 means 100.
+  int32 max_messages = 1 [(validate.rules).int32 = {gte: 0, lte: 100}];
+}
+message ReplaySesEventsResponse {
+  // Events handed back to the processor and removed from the queue.
+  int32 replayed = 1;
+  // Events left in the queue (unreadable, not accepted, or not removed); they reappear after 60 seconds.
+  int32 kept = 2;
+}
+
+message PurgeFailedMessagesRequest {
+  FailedMessageQueue queue = 1 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
+  // Must be true.
+  bool confirm = 2 [(validate.rules).bool.const = true];
+}
+message PurgeFailedMessagesResponse {
+  // Approximate number of messages in the queue (waiting plus being handled) when the purge was requested.
+  int64 failed_count = 1;
+}
