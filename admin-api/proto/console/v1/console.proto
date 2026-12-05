@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package console.v1;
+
+// ConsoleService serves the admin console's summary and the caller's own console preferences.
+service ConsoleService {
+  // GetConsoleSummary returns the facts the console's home and health views show. Read-only.
+  // A section whose source failed is absent and listed in unavailable; the other sections still arrive.
+  rpc GetConsoleSummary(GetConsoleSummaryRequest) returns (GetConsoleSummaryResponse);
+
+  // GetConsolePreferences returns the caller's own console preferences.
+  rpc GetConsolePreferences(GetConsolePreferencesRequest) returns (GetConsolePreferencesResponse);
+
+  // UpdateConsolePreferences changes the caller's own console preferences. An empty request changes nothing.
+  rpc UpdateConsolePreferences(UpdateConsolePreferencesRequest) returns (UpdateConsolePreferencesResponse);
+}
+
+// SummarySection names one section of GetConsoleSummaryResponse.
+enum SummarySection {
+  SUMMARY_SECTION_UNSPECIFIED = 0;
+  SUMMARY_SECTION_DOMAINS = 1;
+  SUMMARY_SECTION_IDENTITIES = 2;
+  SUMMARY_SECTION_SES = 3;
+  SUMMARY_SECTION_ACCOUNTS = 4;
+  SUMMARY_SECTION_THROTTLING = 5;
+}
+
+// CappedCount is a count over the first 100 rows of its source list.
+message CappedCount {
+  int32 count = 1;
+  // capped: True when more rows exist beyond the first 100.
+  bool capped = 2;
+}
+
+// DomainsSummary counts the domains of the installation.
+message DomainsSummary {
+  CappedCount total = 1;     // All domains (source: ListDomains)
+  CappedCount verified = 2;  // Domains whose verification status is SUCCESS
+  CappedCount receiving = 3; // Domains with receive enabled
+}
+
+// IdentitiesSummary counts the email identities of the installation.
+message IdentitiesSummary {
+  CappedCount total = 1;     // All email identities (source: ListEmailIdentities)
+  CappedCount verified = 2;  // Identities whose verification status is SUCCESS
+}
+
+// SesSummary is the SES state of the installation (source: GetStatus).
+message SesSummary {
+  bool production_access_enabled = 1;
+  optional bool receiving_rule_set_active = 2;
+  int64 sent_last_24h = 3;
+  int64 max_send_24h = 4;
+}
+
+// AccountCounts counts the principals of the installation.
+message AccountCounts {
+  CappedCount users = 1;             // Sources: ListUsers
+  CappedCount groups = 2;            // Sources: ListGroupPrincipals
+  CappedCount shared_mailboxes = 3;  // Sources: ListResourceAccounts
+}
+
+// ThrottlingSummary reports Lambda throttling and concurrency pressure.
+message ThrottlingSummary {
+  // throttled_invocations: Throttles over the last 60 minutes, summed over every function (source: GetOverview).
+  int64 throttled_invocations = 1;
+  // near_concurrency_limit: True when the account's concurrency is near its limit (source: GetStatus lambdaConcurrency.nearLimit).
+  bool near_concurrency_limit = 2;
+}
+
+// GetConsoleSummaryRequest requests the console summary.
+message GetConsoleSummaryRequest {}
+
+// GetConsoleSummaryResponse returns the console summary.
+message GetConsoleSummaryResponse {
+  DomainsSummary domains = 1;
+  IdentitiesSummary identities = 2;
+  SesSummary ses = 3;
+  AccountCounts accounts = 4;
+  ThrottlingSummary throttling = 5;
+  // failed_messages_total: Failed messages summed over every failed-message queue (source: ListFailedMessageQueues). Absent until that source is wired.
+  optional int64 failed_messages_total = 6;
+  // unavailable: Sections whose source failed; each is absent from this response.
+  repeated SummarySection unavailable = 7;
+}
+
+// ConsolePreferences holds the caller's own console settings.
+message ConsolePreferences {
+  // welcome_dismissed: True when the caller has dismissed the welcome view.
+  bool welcome_dismissed = 1;
+}
+
+// GetConsolePreferencesRequest requests the caller's console preferences.
+message GetConsolePreferencesRequest {}
+
+// GetConsolePreferencesResponse returns the caller's console preferences.
+message GetConsolePreferencesResponse {
+  ConsolePreferences preferences = 1;
+}
+
+// UpdateConsolePreferencesRequest changes the caller's console preferences. Unset fields are left unchanged.
+message UpdateConsolePreferencesRequest {
+  optional bool welcome_dismissed = 1;
+}
+
+// UpdateConsolePreferencesResponse returns the caller's console preferences after the change.
+message UpdateConsolePreferencesResponse {
+  ConsolePreferences preferences = 1;
+}

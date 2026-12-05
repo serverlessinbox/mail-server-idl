@@ -45,10 +45,10 @@ func newTestRenderer(t *testing.T) *Renderer {
 func sampleImports() PbImportsData {
 	return PbImportsData{
 		PbImport: "./domains_pb",
-		Methods: []MessageTypes{
-			{Input: "ListDomainsRequest", Output: "ListDomainsResponse"},
-			{Input: "WatchDomainsRequest", Output: "WatchDomainsResponse"},
+		Modules: []PbModuleImport{
+			{Path: "./domains_pb", Messages: []string{"ListDomainsRequest", "ListDomainsResponse", "WatchDomainsRequest", "WatchDomainsResponse"}},
 		},
+		Requests: []string{"ListDomainsRequest", "WatchDomainsRequest"},
 	}
 }
 

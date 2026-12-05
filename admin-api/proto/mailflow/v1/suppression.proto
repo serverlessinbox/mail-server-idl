@@ -1,0 +1,153 @@
+syntax = "proto3";
+
+package mailflow.v1;
+
+import "common/v1/common.proto";
+import "validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// BounceLevel represents the severity of bounce events
+enum BounceLevel {
+  BOUNCE_LEVEL_UNSPECIFIED = 0;
+  BOUNCE_LEVEL_NONE = 1;
+  BOUNCE_LEVEL_SOFT = 2;
+  BOUNCE_LEVEL_HARD = 3;
+}
+
+// ComplaintLevel represents the severity of complaint events
+enum ComplaintLevel {
+  COMPLAINT_LEVEL_UNSPECIFIED = 0;
+  COMPLAINT_LEVEL_NONE = 1;
+  COMPLAINT_LEVEL_PERMANENT = 2;
+}
+
+// SuppressionState is the send state of a recipient, derived from its active causes.
+enum SuppressionState {
+  SUPPRESSION_STATE_UNSPECIFIED = 0;
+  SUPPRESSION_STATE_CLEARED = 1;  // No active cause
+  SUPPRESSION_STATE_SOFT = 2;     // Only a soft bounce remains
+  SUPPRESSION_STATE_BLOCKED = 3;  // A hard bounce or a complaint is active
+}
+
+// SuppressionCauseType names one reason a recipient is suppressed.
+enum SuppressionCauseType {
+  SUPPRESSION_CAUSE_TYPE_UNSPECIFIED = 0;
+  SUPPRESSION_CAUSE_TYPE_HARD_BOUNCE = 1;
+  SUPPRESSION_CAUSE_TYPE_SOFT_BOUNCE = 2;
+  SUPPRESSION_CAUSE_TYPE_COMPLAINT = 3;
+}
+
+// BounceInfo tracks bounce statistics for a recipient
+message BounceInfo {
+  // level: Current bounce suppression level for this recipient.
+  BounceLevel level = 1;
+  // count: Total number of hard bounce events recorded.
+  int32 count = 2;
+  // first_occurrence: Timestamp of the first bounce event.
+  optional google.protobuf.Timestamp first_occurrence = 3;
+  // last_occurrence: Timestamp of the most recent bounce event.
+  optional google.protobuf.Timestamp last_occurrence = 4;
+
+  // soft_bounce_count: Number of soft bounces within the current tracking window.
+  int32 soft_bounce_count = 5;
+  // soft_bounce_window_start: Start of the current soft-bounce counting window.
+  optional google.protobuf.Timestamp soft_bounce_window_start = 6;
+  // last_bounce_type: SES bounce classification of the last bounce.
+  common.v1.BounceType last_bounce_type = 7 [(validate.rules).enum.defined_only = true];
+  // last_bounce_sub_type: SES diagnostic sub-type (e.g. "General", "NoEmail", "Suppressed").
+  string last_bounce_sub_type = 8;
+  // last_diagnostic_code: SMTP diagnostic status code from the last bounce.
+  string last_diagnostic_code = 9;
+  // reenable_after: If set, bounce suppression should not be auto-cleared before this time.
+  optional google.protobuf.Timestamp reenable_after = 10;
+}
+
+// ComplaintInfo tracks complaint statistics for a specific message class
+message ComplaintInfo {
+  // level: Current complaint suppression level for this message class.
+  ComplaintLevel level = 1;
+  // count: Total number of complaint events recorded for this message class.
+  int32 count = 2;
+  // first_occurrence: Timestamp of the first complaint event.
+  optional google.protobuf.Timestamp first_occurrence = 3;
+  // last_occurrence: Timestamp of the most recent complaint event.
+  optional google.protobuf.Timestamp last_occurrence = 4;
+
+  // last_complaint_type: SES FeedbackType string from the most recent complaint (e.g. "abuse", "fraud").
+  string last_complaint_type = 5;
+  // last_identity_id: The sender identity (e.g. SES verified identity ID) that triggered the last complaint.
+  string last_identity_id = 6;
+  // reenable_after: If set, complaint suppression should not be auto-cleared before this time.
+  optional google.protobuf.Timestamp reenable_after = 7;
+  // message_class: The message class this complaint record belongs to.
+  common.v1.MessageClass message_class = 8 [(validate.rules).enum.defined_only = true];
+}
+
+// SuppressionCause is one active reason a recipient is suppressed.
+message SuppressionCause {
+  SuppressionCauseType type = 1 [(validate.rules).enum.defined_only = true];
+  // message_class: Set for COMPLAINT only.
+  optional common.v1.MessageClass message_class = 2 [(validate.rules).enum.defined_only = true];
+}
+
+// SuppressionStatus is the derived send state of a recipient. Set on every Suppression the service returns.
+message SuppressionStatus {
+  SuppressionState state = 1 [(validate.rules).enum.defined_only = true];
+  // causes: Active causes in this order: the bounce (hard or soft), then each complaint class TRANSACTIONAL, MAILING_LIST, BULK that is PERMANENT. causes[0] is the reason.
+  repeated SuppressionCause causes = 2;
+  // since: Earliest first_occurrence among the active causes. Absent when none has one.
+  optional google.protobuf.Timestamp since = 3;
+  // can_unblock: True when causes is not empty.
+  bool can_unblock = 4;
+}
+
+// Suppression represents a recipient suppression record
+message Suppression {
+  // recipient: The email address for which suppression is tracked.
+  string recipient = 1 [(validate.rules).string.email = true];
+  // bounce: Bounce suppression details for this recipient.
+  BounceInfo bounce = 2;
+  // complaints: One entry per message class that has any complaint record, in arbitrary order.
+  repeated ComplaintInfo complaints = 3;
+  // status: Derived send state and its active causes.
+  SuppressionStatus status = 4;
+}
+
+// GetSuppressionRequest requests suppression details for a recipient
+message GetSuppressionRequest {
+  string recipient = 1 [(validate.rules).string.email = true];
+}
+
+// GetSuppressionResponse returns suppression details
+message GetSuppressionResponse {
+  Suppression suppression = 1;
+}
+
+// ListSuppressionsRequest requests a paginated list of suppressions
+message ListSuppressionsRequest {
+  optional int32 page_size = 1 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  optional string page_token = 2 [(validate.rules).string.max_len = 512];
+}
+
+// ListSuppressionsResponse returns a list of suppressions
+message ListSuppressionsResponse {
+  repeated Suppression suppressions = 1;
+  string next_page_token = 2;
+}
+
+message ClearBounceSuppressionRequest {
+  string recipient = 1 [(validate.rules).string.email = true];
+}
+
+message ClearBounceSuppressionResponse {
+  Suppression suppression = 1;
+}
+
+message ClearComplaintSuppressionRequest {
+  string recipient = 1 [(validate.rules).string.email = true];
+  common.v1.MessageClass message_class = 2 [(validate.rules).enum.defined_only = true];
+}
+
+message ClearComplaintSuppressionResponse {
+  Suppression suppression = 1;
+}

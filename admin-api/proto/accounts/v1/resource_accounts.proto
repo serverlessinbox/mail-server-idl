@@ -1,0 +1,257 @@
+syntax = "proto3";
+
+package accounts.v1;
+
+import "common/v1/common.proto";
+import "validate/validate.proto";
+
+// ============================================
+// Enums
+// ============================================
+
+// ResourceClass categorizes the type of resource account.
+enum ResourceClass {
+  RESOURCE_CLASS_UNSPECIFIED = 0;
+  RESOURCE_CLASS_SHARED = 1;    // Standard shared mailbox
+  RESOURCE_CLASS_ROOM = 2;       // Meeting room resource
+  RESOURCE_CLASS_EQUIPMENT = 3;  // Equipment resource
+}
+
+// DelegateAccessLevel defines the level of access granted to a delegate.
+enum DelegateAccessLevel {
+  DELEGATE_ACCESS_LEVEL_UNSPECIFIED = 0;
+  DELEGATE_ACCESS_LEVEL_READ_ONLY = 1;   // Read-only access to mailbox contents
+  DELEGATE_ACCESS_LEVEL_READ_WRITE = 2;  // Read/write access to mailbox contents. No mail-rule (Sieve) access.
+  // Manages the account with the owner's rights: mail in every mailbox, address books and contact
+  // cards, and mail rules (Sieve scripts). Not administrator access. Shared accounts only.
+  DELEGATE_ACCESS_LEVEL_MANAGE = 3;
+}
+
+// ResourceAccountStatus is the lifecycle status of a resource account.
+enum ResourceAccountStatus {
+  RESOURCE_ACCOUNT_STATUS_UNSPECIFIED = 0;
+  RESOURCE_ACCOUNT_STATUS_ACTIVE = 1;
+  RESOURCE_ACCOUNT_STATUS_DISABLED = 2;
+  RESOURCE_ACCOUNT_STATUS_DELETED = 3;
+}
+
+// DelegatePrincipalType is the kind of principal granted delegate access.
+enum DelegatePrincipalType {
+  DELEGATE_PRINCIPAL_TYPE_UNSPECIFIED = 0;
+  DELEGATE_PRINCIPAL_TYPE_USER = 1;   // An individual user (usr_ prefix)
+  DELEGATE_PRINCIPAL_TYPE_GROUP = 2;  // A group (grp_ prefix); each individual member is a delegate
+}
+
+// ============================================
+// Messages (Data Types)
+// ============================================
+
+// ResourceAccount represents a resource account.
+message ResourceAccount {
+  // id: Unique resource account identifier (res_ prefix).
+  string id = 1;
+  // name: Internal name for the resource account (used in system references).
+  string name = 2;
+  // display_name: Human-readable display name shown to users.
+  string display_name = 3;
+  // email: Primary email address for this resource account.
+  string email = 4;
+  // resource_class: Type of resource this account represents.
+  ResourceClass resource_class = 5;
+  // account_id: The JMAP account provisioned for this resource account (acc_ prefix).
+  string account_id = 6;
+  // status: Lifecycle status. The stored values are "active", "disabled" and "deleted".
+  ResourceAccountStatus status = 7 [(validate.rules).enum.defined_only = true];
+  // capabilities: JMAP capabilities enabled for this account. A stored URI that maps to no enum value is omitted.
+  repeated common.v1.AccountCapability capabilities = 8 [(validate.rules).repeated.items.enum.defined_only = true];
+  // manager_count: Number of delegates, users and groups holding MANAGE on this account. Set by GetResourceAccount and ListResourceAccounts; absent elsewhere.
+  optional int32 manager_count = 9;
+}
+
+// Delegate represents a principal's access grant to a shared mailbox account.
+message Delegate {
+  // principal_id: The principal (usr_ or grp_ prefix) granted access.
+  string principal_id = 1;
+  // principal_type: Type of the principal (stored "individual" is USER, "group" is GROUP).
+  DelegatePrincipalType principal_type = 2 [(validate.rules).enum.defined_only = true];
+  // access_level: The level of access granted.
+  DelegateAccessLevel access_level = 4;
+  // is_last_manager: True when the grant is MANAGE and no other delegate holds MANAGE on this account.
+  bool is_last_manager = 5;
+}
+
+// ============================================
+// Request/Response messages
+// ============================================
+
+message CreateResourceAccountRequest {
+  // name: Internal name for the resource account.
+  string name = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  // display_name: Human-readable display name.
+  string display_name = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  // local_part: Email local part for the primary address (e.g. "boardroom" for boardroom@example.com).
+  string local_part = 3 [(validate.rules).string = {
+    min_len: 1
+    max_len: 64
+    pattern: "^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+$"
+  }];
+  // domain_id: Domain for the primary email address (dom_ prefix).
+  string domain_id = 4 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^dom_[a-zA-Z0-9_-]{21}$"
+  }];
+  // resource_class: Type of resource this account represents.
+  ResourceClass resource_class = 5;
+}
+
+message CreateResourceAccountResponse {
+  ResourceAccount resource_account = 1;
+}
+
+message GetResourceAccountRequest {
+  // id: The resource account ID to retrieve (res_ prefix).
+  string id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^res_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+message GetResourceAccountResponse {
+  ResourceAccount resource_account = 1;
+}
+
+message ListResourceAccountsRequest {
+  // page_size: Maximum resource accounts to return. Unset means 50.
+  optional int32 page_size = 1 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  // page_token: Token from the previous response. Empty or unset for the first page.
+  optional string page_token = 2 [(validate.rules).string.max_len = 512];
+}
+
+message ListResourceAccountsResponse {
+  repeated ResourceAccount resource_accounts = 1;
+  // next_page_token: Token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+message UpdateResourceAccountRequest {
+  // id: The resource account to update (res_ prefix).
+  string id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^res_[a-zA-Z0-9_-]{21}$"
+  }];
+  // display_name: New display name for the resource account.
+  optional string display_name = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+}
+
+message UpdateResourceAccountResponse {
+  ResourceAccount resource_account = 1;
+}
+
+message DeleteResourceAccountRequest {
+  // id: The resource account to delete (res_ prefix).
+  string id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^res_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+message DeleteResourceAccountResponse {}
+
+message AddDelegateRequest {
+  // account_id: The resource account to grant access to (acc_ prefix).
+  string account_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^acc_[a-zA-Z0-9_-]{21}$"
+  }];
+  // principal_id: The principal to grant delegate access to (usr_ or grp_ prefix).
+  string principal_id = 2 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^(usr|grp)_[a-zA-Z0-9_-]{21}$"
+  }];
+  // access_level: The level of access to grant. MANAGE is accepted only for a shared account.
+  DelegateAccessLevel access_level = 3;
+}
+
+message AddDelegateResponse {
+  Delegate delegate = 1;
+}
+
+message RemoveDelegateRequest {
+  // account_id: The resource account to revoke access from (acc_ prefix).
+  string account_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^acc_[a-zA-Z0-9_-]{21}$"
+  }];
+  // principal_id: The principal to revoke delegate access from (usr_ or grp_ prefix).
+  string principal_id = 2 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^(usr|grp)_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+message RemoveDelegateResponse {}
+
+message ListDelegatesRequest {
+  // account_id: The resource account to list delegates for (acc_ prefix).
+  string account_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^acc_[a-zA-Z0-9_-]{21}$"
+  }];
+  // page_size: Maximum delegates to return. Unset means 50.
+  optional int32 page_size = 2 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  // page_token: Token from the previous response. Empty or unset for the first page.
+  optional string page_token = 3 [(validate.rules).string.max_len = 512];
+}
+
+message ListDelegatesResponse {
+  repeated Delegate delegates = 1;
+  // next_page_token: Token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// DelegatedAccount is a resource account a principal reaches through its own delegate grant, with the level it holds there.
+message DelegatedAccount {
+  string account_id = 1;  // The resource account the principal holds delegate access to (acc_ prefix).
+  DelegateAccessLevel access_level = 2;  // MANAGE when the principal holds the manage right, otherwise the level of its mailbox rights
+  bool is_last_manager = 3;              // True when the grant is MANAGE and no other delegate holds MANAGE on this account
+}
+
+// ListDelegatedAccountsRequest names the principal whose delegate grants to list.
+message ListDelegatedAccountsRequest {
+  string principal_id = 1 [(validate.rules).string = {min_len: 1, pattern: "^(usr|grp)_[a-zA-Z0-9_-]{21}$"}];  // usr_ or grp_; same rule as AddDelegateRequest.principal_id
+  // page_size: Maximum delegated accounts to return. Unset means 50.
+  optional int32 page_size = 2 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  // page_token: Token from the previous response. Empty or unset for the first page.
+  optional string page_token = 3 [(validate.rules).string.max_len = 512];
+}
+
+// ListDelegatedAccountsResponse returns one page of the resource accounts the principal holds delegate access to.
+message ListDelegatedAccountsResponse {
+  repeated DelegatedAccount delegated_accounts = 1;  // arbitrary order; empty when the principal holds none, and for an unknown principal
+  // next_page_token: Token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+message AddResourceAccountCapabilityRequest {
+  // id: The resource account ID (res_ prefix).
+  string id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^res_[a-zA-Z0-9_-]{21}$"
+  }];
+  // capability: The JMAP capability to add. See common.v1.AccountCapability for valid values.
+  common.v1.AccountCapability capability = 2 [(validate.rules).enum.defined_only = true];
+}
+
+message AddResourceAccountCapabilityResponse {
+  // resource_account: The updated resource account with the new capability reflected in its account.
+  ResourceAccount resource_account = 1;
+}

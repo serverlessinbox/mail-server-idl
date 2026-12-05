@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package installation.v1;
+
+import "installation/v1/audit.proto";
+import "installation/v1/monitoring.proto";
+import "installation/v1/setup.proto";
+import "installation/v1/status.proto";
+
+// InstallationService reports the state of the installation (AWS status, monitoring, audit) and submits requests to AWS on its behalf.
+service InstallationService {
+  // GetStatus returns a snapshot of the SES account state and operational hints. Read-only.
+  rpc GetStatus(installation.v1.GetStatusRequest) returns (installation.v1.GetStatusResponse);
+
+  // RequestSesProductionAccess submits a production-access review request to AWS for this installation.
+  // Refused with ERROR_CODE_CONFLICT, reason INVALID_STATE, unless production_access_requestable is true.
+  rpc RequestSesProductionAccess(installation.v1.RequestSesProductionAccessRequest) returns (installation.v1.RequestSesProductionAccessResponse);
+
+  // RequestLambdaConcurrencyIncrease asks AWS Service Quotas to raise this account's Lambda concurrent-executions limit. Nothing is stored; AWS may email the account's contacts with questions.
+  rpc RequestLambdaConcurrencyIncrease(installation.v1.RequestLambdaConcurrencyIncreaseRequest) returns (installation.v1.RequestLambdaConcurrencyIncreaseResponse);
+
+  // GetOverview returns a coarse, low-cost snapshot of key metrics.
+  rpc GetOverview(installation.v1.GetOverviewRequest) returns (installation.v1.GetOverviewResponse) {}
+
+  // ListRecentErrors returns recent error log entries across configured log groups.
+  rpc ListRecentErrors(installation.v1.ListRecentErrorsRequest) returns (installation.v1.ListRecentErrorsResponse) {}
+
+  // GetLogContext returns log lines around a specific timestamp for drill-down.
+  rpc GetLogContext(installation.v1.GetLogContextRequest) returns (installation.v1.GetLogContextResponse) {}
+
+  // ListAuditLogs retrieves audit logs with optional filtering
+  // Filters use AND logic: all provided filters must match
+  // No filters = timeline (all logs, most efficient)
+  // Operation filter only = uses GSI2 index (efficient)
+  // Actor filters = both actor_type and actor_id required (uses GSI3, efficient)
+  // Both operation and actor = uses GSI2 + client-side actor filtering (less efficient)
+  rpc ListAuditLogs(installation.v1.ListAuditLogsRequest) returns (installation.v1.ListAuditLogsResponse);
+
+  // ListActors returns one page of actors of a specific type
+  rpc ListActors(installation.v1.ListActorsRequest) returns (installation.v1.ListActorsResponse);
+
+  // ListAuditedServices returns the services that have audit logs
+  rpc ListAuditedServices(installation.v1.ListAuditedServicesRequest) returns (installation.v1.ListAuditedServicesResponse);
+}

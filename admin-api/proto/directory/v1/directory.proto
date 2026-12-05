@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package directory.v1;
+
+import "directory/v1/groups.proto";
+import "directory/v1/users.proto";
+
+// DirectoryService manages users and group principals of the installation.
+service DirectoryService {
+  // ListUsers retrieves one page of users.
+  rpc ListUsers(directory.v1.ListUsersRequest) returns (directory.v1.ListUsersResponse);
+
+  // GetUser retrieves a specific user together with their primary account context.
+  rpc GetUser(directory.v1.GetUserRequest) returns (directory.v1.GetUserResponse);
+
+  // UpdateUser updates user properties. Refused with ERROR_CODE_FORBIDDEN, before any change, when the caller sets is_active to false or is_admin to false on their own user.
+  rpc UpdateUser(directory.v1.UpdateUserRequest) returns (directory.v1.UpdateUserResponse);
+
+  // DeleteUser soft-deletes a user. Set purge_data=true to also destroy the primary account and all mailbox data. Refused with ERROR_CODE_FORBIDDEN, before any change, when user_id is the caller's own user, with or without purge_data.
+  rpc DeleteUser(directory.v1.DeleteUserRequest) returns (directory.v1.DeleteUserResponse);
+
+  // CreateGroupPrincipal provisions a new group principal.
+  rpc CreateGroupPrincipal(directory.v1.CreateGroupPrincipalRequest) returns (directory.v1.CreateGroupPrincipalResponse);
+
+  // GetGroupPrincipal retrieves a group principal.
+  rpc GetGroupPrincipal(directory.v1.GetGroupPrincipalRequest) returns (directory.v1.GetGroupPrincipalResponse);
+
+  // ListGroupPrincipals lists one page of group principals for the tenant.
+  rpc ListGroupPrincipals(directory.v1.ListGroupPrincipalsRequest) returns (directory.v1.ListGroupPrincipalsResponse);
+
+  // UpdateGroupPrincipal renames a group principal.
+  rpc UpdateGroupPrincipal(directory.v1.UpdateGroupPrincipalRequest) returns (directory.v1.UpdateGroupPrincipalResponse);
+
+  // DeleteGroupPrincipal removes the group principal (cascade delete).
+  rpc DeleteGroupPrincipal(directory.v1.DeleteGroupPrincipalRequest) returns (directory.v1.DeleteGroupPrincipalResponse);
+
+  // AddGroupMember adds a user principal as a member of a group.
+  rpc AddGroupMember(directory.v1.AddGroupMemberRequest) returns (directory.v1.AddGroupMemberResponse);
+
+  // RemoveGroupMember removes a user principal from a group.
+  rpc RemoveGroupMember(directory.v1.RemoveGroupMemberRequest) returns (directory.v1.RemoveGroupMemberResponse);
+
+  // ListGroupMembers lists one page of user principals that are members of a group.
+  rpc ListGroupMembers(directory.v1.ListGroupMembersRequest) returns (directory.v1.ListGroupMembersResponse);
+
+  // ListGroupsForMember returns one page of the access groups a user belongs to (the inverse of ListGroupMembers). Admin only; tenant from the caller's context.
+  rpc ListGroupsForMember(directory.v1.ListGroupsForMemberRequest) returns (directory.v1.ListGroupsForMemberResponse);
+}

@@ -2,6 +2,7 @@ package generate
 
 import (
 	"fmt"
+	"slices"
 
 	"tools/protoc-gen-ts-client/internal/config"
 	"tools/protoc-gen-ts-client/internal/model"
@@ -127,11 +128,32 @@ func (g *Generator) clientMethodData(method model.Method) render.ClientMethodDat
 }
 
 func (g *Generator) importsData(file model.File, service model.Service) render.PbImportsData {
-	methods := make([]render.MessageTypes, 0, len(service.Methods))
+	var modules []render.PbModuleImport
+	var requests []string
 	for _, method := range service.Methods {
-		methods = append(methods, render.MessageTypes{Input: string(method.Input), Output: string(method.Output)})
+		modules = g.addMessageImport(modules, file.ProtoName, method.InputFile, method.Input)
+		modules = g.addMessageImport(modules, file.ProtoName, method.OutputFile, method.Output)
+		if !slices.Contains(requests, string(method.Input)) { // conversion: boundary: output (the template takes message names as strings)
+			requests = append(requests, string(method.Input)) // conversion: boundary: output
+		}
 	}
-	return render.PbImportsData{PbImport: g.naming.PbImport(file.Prefix), Methods: methods}
+	return render.PbImportsData{PbImport: g.naming.PbImport(file.Prefix), Modules: modules, Requests: requests}
+}
+
+// addMessageImport records message under the module of the proto file that declares it, relative to
+// the client file of the service declared in from. Each module appears once, each message once.
+func (g *Generator) addMessageImport(modules []render.PbModuleImport, from model.ProtoName, declaring model.ProtoName, message model.TypeName) []render.PbModuleImport {
+	specifier := g.naming.TypeImport(from, declaring)
+	name := string(message) // conversion: boundary: output (the template takes message names as strings)
+	for i := range modules {
+		if modules[i].Path == specifier {
+			if !slices.Contains(modules[i].Messages, name) {
+				modules[i].Messages = append(modules[i].Messages, name)
+			}
+			return modules
+		}
+	}
+	return append(modules, render.PbModuleImport{Path: specifier, Messages: []string{name}})
 }
 
 func (g *Generator) wrapperClientData(services []model.ServiceRef) render.WrapperClientData {

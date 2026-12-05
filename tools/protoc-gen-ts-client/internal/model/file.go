@@ -2,10 +2,14 @@ package model
 
 // Method is a unary or streaming RPC of a service, reduced to what the TypeScript output needs.
 type Method struct {
-	Name    MethodName
-	Input   TypeName
-	Output  TypeName
-	Comment Comment
+	Name   MethodName
+	Input  TypeName
+	Output TypeName
+	// InputFile and OutputFile are the proto files that declare the request and response messages,
+	// which may differ from the service's own file.
+	InputFile  ProtoName
+	OutputFile ProtoName
+	Comment    Comment
 	// Streaming is true when either side of the RPC streams; streaming methods are imported but not emitted.
 	Streaming bool
 	// HasRequiredFields is true when the request has a field that is neither optional, repeated nor a map.

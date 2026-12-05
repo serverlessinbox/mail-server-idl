@@ -1,16 +1,19 @@
 package render
 
-// MessageTypes names the request and response message types of one method.
-type MessageTypes struct {
-	Input  string
-	Output string
+// PbModuleImport is one protobuf module a client imports from and the messages it takes from it.
+type PbModuleImport struct {
+	Path     string
+	Messages []string
 }
 
-// PbImportsData feeds the "pbImports" block: the type-only and the schema
-// imports from one protobuf module.
+// PbImportsData feeds the "pbImports" block. PbImport is the service's own protobuf module, which
+// the client re-exports. Modules lists the module each request and response message is imported
+// from, once per module, in the order the methods name them.
 type PbImportsData struct {
 	PbImport string
-	Methods  []MessageTypes
+	Modules  []PbModuleImport
+	// Requests names the request message of each method, once each, for the request-data aliases.
+	Requests []string
 }
 
 // DocCommentData feeds the "docComment" block. Fallback is the single line

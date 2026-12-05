@@ -1,6 +1,7 @@
 package naming
 
 import (
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -71,6 +72,27 @@ func (n *Naming) BasePath(proto model.ProtoName) string {
 func (n *Naming) PbImport(prefix model.FilePrefix) string {
 	s := string(prefix)
 	return "./" + s[strings.LastIndex(s, "/")+1:] + "_pb"
+}
+
+// TypeImport is the module specifier, seen from the client file of a service declared in from, of the
+// protobuf module that declares a message from to. The client file sits beside from, so a message in
+// the same folder is ./<name>_pb, and one in another folder climbs back to the proto root first:
+// accounts/v1/accounts.proto -> common/v1/common.proto is ../../common/v1/common_pb.
+func (n *Naming) TypeImport(from model.ProtoName, to model.ProtoName) string {
+	fromDir := path.Dir(string(from))                           // conversion: boundary: input (the path package takes plain strings)
+	toDir := path.Dir(string(to))                               // conversion: boundary: input
+	base := strings.TrimSuffix(path.Base(string(to)), ".proto") // conversion: boundary: input
+	if toDir == fromDir {
+		return "./" + base + "_pb"
+	}
+	climb := "./"
+	if fromDir != "." {
+		climb = strings.Repeat("../", strings.Count(fromDir, "/")+1)
+	}
+	if toDir == "." {
+		return climb + base + "_pb"
+	}
+	return climb + toDir + "/" + base + "_pb"
 }
 
 // ClientImportPath is the index-relative module specifier of a generated client file.

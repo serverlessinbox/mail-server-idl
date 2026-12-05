@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package updates.v1;
+
+import "google/protobuf/timestamp.proto";
+import "updates/v1/stack_update.proto";
+import "validate/validate.proto";
+
+// UpdatesService handles the stack's own updates: CloudFormation ChangeSet review and execution for the root
+// stack, the installed artifact versions, and the self-update run. All changes are human-gated and audited.
+service UpdatesService {
+  // GetUpdateOptions returns the current stack template version and available upgrade paths
+  // within the current distTag, plus any active (pending) changeset.
+  rpc GetUpdateOptions(updates.v1.GetUpdateOptionsRequest) returns (updates.v1.GetUpdateOptionsResponse);
+
+  // CreateChangeSet initiates a new changeset for the selected target version,
+  // superseding any prior pending changeset. Non-idempotent.
+  rpc CreateChangeSet(updates.v1.CreateChangeSetRequest) returns (updates.v1.CreateChangeSetResponse);
+
+  // DescribeChangeSet retrieves the changeset status and resource-level detail.
+  // Serves both as a creation-status poll endpoint and a detail-fetch endpoint.
+  rpc DescribeChangeSet(updates.v1.DescribeChangeSetRequest) returns (updates.v1.DescribeChangeSetResponse);
+
+  // GetUpdateParameters returns the CloudFormation parameters of the target template version:
+  // each with its constraints, the value the stack holds today and the value the server
+  // proposes, plus the stack parameters the target template no longer declares.
+  // Read-only.
+  rpc GetUpdateParameters(updates.v1.GetUpdateParametersRequest) returns (updates.v1.GetUpdateParametersResponse);
+
+  // ListInstalledArtifacts returns the Lambda functions and UI distribution of this install, each with its installed
+  // version and the latest version on its track. Read-only.
+  rpc ListInstalledArtifacts(ListInstalledArtifactsRequest) returns (ListInstalledArtifactsResponse);
+
+  // TriggerSelfUpdate starts one manual update run and returns once started; the run is asynchronous. Audited.
+  // Refused with ERROR_CODE_CONFLICT, reason INVALID_STATE, when the install has no updater to start.
+  rpc TriggerSelfUpdate(TriggerSelfUpdateRequest) returns (TriggerSelfUpdateResponse);
+
+  // GetSelfUpdateStatus returns the self-update mode and the outcome of the last finished run. Read-only.
+  // Refused with ERROR_CODE_CONFLICT, reason INVALID_STATE, when the install has no updater or its status parameters are not configured.
+  rpc GetSelfUpdateStatus(GetSelfUpdateStatusRequest) returns (GetSelfUpdateStatusResponse);
+}
+
+// ============================================
+// ListInstalledArtifacts
+// ============================================
+
+message ListInstalledArtifactsRequest {}
+
+message ListInstalledArtifactsResponse {
+  // One entry per resource of this stack carrying the serverless-inbox:artifact-version tag, sorted by name then package.
+  repeated InstalledArtifact artifacts = 1;
+}
+
+// InstalledArtifact is one Lambda function or the UI distribution of this install.
+message InstalledArtifact {
+  // name: The artifact-name tag: the Lambda id, or the UI object path.
+  string name = 1;
+  // package: The artifact-package tag.
+  string package = 2;
+  // installed_version: The raw artifact-version tag, bare semver.
+  string installed_version = 3;
+  // latest_version: The version of the release pointer on the track v<major of installed_version> of the install's dist tag.
+  // Absent when installed_version is not a semantic version, the pointer is missing or unreadable, or the registry settings are unset.
+  optional string latest_version = 4;
+  // update_available: True when latest_version is newer than installed_version.
+  bool update_available = 5;
+}
+
+// ============================================
+// TriggerSelfUpdate
+// ============================================
+
+message TriggerSelfUpdateRequest {}
+
+message TriggerSelfUpdateResponse {
+  // accepted: True when the run was started.
+  bool accepted = 1;
+}
+
+// ============================================
+// GetSelfUpdateStatus
+// ============================================
+
+// SelfUpdateMode is the release track the updater follows.
+enum SelfUpdateMode {
+  SELF_UPDATE_MODE_UNSPECIFIED = 0;
+  SELF_UPDATE_MODE_MAJOR = 1;   // Follows new minor and patch releases of the installed major
+  SELF_UPDATE_MODE_MINOR = 2;   // Follows patch releases only
+  SELF_UPDATE_MODE_PINNED = 3;  // Runs only when started with TriggerSelfUpdate or a deploy
+}
+
+// SelfUpdateOutcome is the result of a finished self-update run.
+enum SelfUpdateOutcome {
+  SELF_UPDATE_OUTCOME_UNSPECIFIED = 0;
+  SELF_UPDATE_OUTCOME_SUCCEEDED = 1;  // Stored as "succeeded"; a run that updates nothing is SUCCEEDED
+  SELF_UPDATE_OUTCOME_FAILED = 2;     // Stored as "failed"
+}
+
+// SelfUpdateRun is the last finished self-update run.
+message SelfUpdateRun {
+  google.protobuf.Timestamp finished_at = 1;
+  SelfUpdateOutcome outcome = 2 [(validate.rules).enum.defined_only = true];
+  // updates_attempted: Number of artifacts the run tried to update.
+  int32 updates_attempted = 3;
+  // updates_failed: Number of those updates that failed.
+  int32 updates_failed = 4;
+  // error: Set when outcome is FAILED. At most 256 characters.
+  optional string error = 5 [(validate.rules).string.max_len = 256];
+}
+
+message GetSelfUpdateStatusRequest {}
+
+message GetSelfUpdateStatusResponse {
+  SelfUpdateMode mode = 1;
+  // last_run: Absent when no run has finished since the install, or since the mode last changed. A started run shows here only after it finishes.
+  optional SelfUpdateRun last_run = 2;
+}

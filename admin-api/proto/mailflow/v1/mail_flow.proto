@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package mailflow.v1;
+
+import "mailflow/v1/failed_messages.proto";
+import "mailflow/v1/mail_feedback.proto";
+import "mailflow/v1/mail_log.proto";
+import "mailflow/v1/suppression.proto";
+
+// MailFlowService covers the inbound mail log, bounce and complaint feedback, recipient suppressions,
+// and the messages the mail server could not process.
+service MailFlowService {
+  // ListMailLog returns one page of log entries for the tenant, newest first, optionally filtered by recipient,
+  // time window and outcome. A page may hold fewer rows than page_size when outcomes is set.
+  rpc ListMailLog(mailflow.v1.ListMailLogRequest) returns (mailflow.v1.ListMailLogResponse);
+
+  // ListFeedback returns one page of bounce and complaint feedback, newest first. Without a scope it covers every
+  // identity and recipient; with identity_id or recipient it covers that identity or address.
+  rpc ListFeedback(mailflow.v1.ListFeedbackRequest) returns (mailflow.v1.ListFeedbackResponse);
+
+  // GetSuppression retrieves suppression details for a specific recipient
+  rpc GetSuppression(mailflow.v1.GetSuppressionRequest) returns (mailflow.v1.GetSuppressionResponse);
+
+  // ListSuppressions lists all suppressions with pagination
+  rpc ListSuppressions(mailflow.v1.ListSuppressionsRequest) returns (mailflow.v1.ListSuppressionsResponse);
+
+  // ClearBounceSuppression clears bounce suppression (sets level to NONE) while preserving counters/history.
+  rpc ClearBounceSuppression(mailflow.v1.ClearBounceSuppressionRequest) returns (mailflow.v1.ClearBounceSuppressionResponse);
+
+  // ClearComplaintSuppression clears complaint suppression for a specific message class (sets level to NONE)
+  // while preserving counters/history.
+  rpc ClearComplaintSuppression(mailflow.v1.ClearComplaintSuppressionRequest) returns (mailflow.v1.ClearComplaintSuppressionResponse);
+
+  // ListFailedMessageQueues lists the configured queues with their failed counts.
+  rpc ListFailedMessageQueues(mailflow.v1.ListFailedMessageQueuesRequest) returns (mailflow.v1.ListFailedMessageQueuesResponse);
+
+  // GetFailedMessageAges returns the age of the oldest message of each queue that has a recent value.
+  rpc GetFailedMessageAges(mailflow.v1.GetFailedMessageAgesRequest) returns (mailflow.v1.GetFailedMessageAgesResponse);
+
+  // SampleFailedMessages samples metadata of up to max_messages messages of one queue. It receives
+  // messages from the queue (raising each one's receive count), so it is audited.
+  rpc SampleFailedMessages(mailflow.v1.SampleFailedMessagesRequest) returns (mailflow.v1.SampleFailedMessagesResponse);
+
+  // StartRedrive moves every message of the queue back to the queue it failed from.
+  rpc StartRedrive(mailflow.v1.StartRedriveRequest) returns (mailflow.v1.StartRedriveResponse);
+
+  // GetRedriveStatus returns the most recent move of the queue, if any.
+  rpc GetRedriveStatus(mailflow.v1.GetRedriveStatusRequest) returns (mailflow.v1.GetRedriveStatusResponse);
+
+  // CancelRedrive stops the running move; messages already moved stay moved.
+  rpc CancelRedrive(mailflow.v1.CancelRedriveRequest) returns (mailflow.v1.CancelRedriveResponse);
+
+  // ReplaySesEvents processes the stored bounce and complaint events again.
+  rpc ReplaySesEvents(mailflow.v1.ReplaySesEventsRequest) returns (mailflow.v1.ReplaySesEventsResponse);
+
+  // PurgeFailedMessages deletes every message of the queue, for good.
+  rpc PurgeFailedMessages(mailflow.v1.PurgeFailedMessagesRequest) returns (mailflow.v1.PurgeFailedMessagesResponse);
+}

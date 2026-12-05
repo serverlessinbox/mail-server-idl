@@ -19,7 +19,7 @@ func (g *Generator) GenerateFile(plugin *protogen.Plugin, file *protogen.File) e
 	filename := file.GeneratedFilenamePrefix + ".interface.go"
 	output := plugin.NewGeneratedFile(filename, file.GoImportPath)
 
-	data := g.buildFileData(file)
+	data := g.buildFileData(output, file)
 	content, err := render.File(data)
 	if err != nil {
 		return err
@@ -31,7 +31,7 @@ func (g *Generator) GenerateFile(plugin *protogen.Plugin, file *protogen.File) e
 }
 
 // buildFileData constructs the FileData needed for rendering.
-func (g *Generator) buildFileData(file *protogen.File) *model.FileData {
+func (g *Generator) buildFileData(output *protogen.GeneratedFile, file *protogen.File) *model.FileData {
 	services := make([]model.ServiceData, 0, len(file.Services))
 
 	for _, service := range file.Services {
@@ -45,8 +45,8 @@ func (g *Generator) buildFileData(file *protogen.File) *model.FileData {
 
 			methods = append(methods, model.MethodData{
 				Name:       method.GoName,
-				InputType:  method.Input.GoIdent.GoName,
-				OutputType: method.Output.GoIdent.GoName,
+				InputType:  output.QualifiedGoIdent(method.Input.GoIdent),
+				OutputType: output.QualifiedGoIdent(method.Output.GoIdent),
 			})
 		}
 

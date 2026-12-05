@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package accounts.v1;
+
+import "accounts/v1/aliases.proto";
+import "accounts/v1/resource_accounts.proto";
+import "directory/v1/users.proto";
+import "validate/validate.proto";
+
+// AccountsService manages resource accounts and their delegates, the aliases of an account, and the
+// capabilities and name of user primary accounts.
+service AccountsService {
+  // CreateResourceAccount provisions a new resource account with the given identity.
+  rpc CreateResourceAccount(accounts.v1.CreateResourceAccountRequest) returns (accounts.v1.CreateResourceAccountResponse);
+
+  // GetResourceAccount retrieves a resource account by ID.
+  rpc GetResourceAccount(accounts.v1.GetResourceAccountRequest) returns (accounts.v1.GetResourceAccountResponse);
+
+  // ListResourceAccounts lists one page of resource accounts for the tenant.
+  rpc ListResourceAccounts(accounts.v1.ListResourceAccountsRequest) returns (accounts.v1.ListResourceAccountsResponse);
+
+  // UpdateResourceAccount updates resource account properties.
+  rpc UpdateResourceAccount(accounts.v1.UpdateResourceAccountRequest) returns (accounts.v1.UpdateResourceAccountResponse);
+
+  // DeleteResourceAccount removes the resource account and its account.
+  rpc DeleteResourceAccount(accounts.v1.DeleteResourceAccountRequest) returns (accounts.v1.DeleteResourceAccountResponse);
+
+  // AddDelegate grants a principal delegate access to a resource account at the given level.
+  // Granting a lower level replaces the principal's existing grant. A group granted MANAGE makes each
+  // of its individual members a manager of the account. MANAGE on a personal account is refused with
+  // INVALID_ARGUMENT, naming access_level. Refused with ERROR_CODE_CONFLICT, reason INVALID_STATE, when
+  // the change would leave an account that has a manager with none: removing the only MANAGE delegate,
+  // or lowering that delegate's level.
+  rpc AddDelegate(accounts.v1.AddDelegateRequest) returns (accounts.v1.AddDelegateResponse);
+
+  // RemoveDelegate revokes delegate access from a principal. All of the principal's access to the
+  // account ends, whatever its level, including MANAGE. Refused with ERROR_CODE_CONFLICT, reason
+  // INVALID_STATE, when the removal would leave an account that has a manager with none: removing the
+  // only MANAGE delegate, or lowering that delegate's level.
+  rpc RemoveDelegate(accounts.v1.RemoveDelegateRequest) returns (accounts.v1.RemoveDelegateResponse);
+
+  // ListDelegates lists one page of delegates for a resource account.
+  rpc ListDelegates(accounts.v1.ListDelegatesRequest) returns (accounts.v1.ListDelegatesResponse);
+
+  // ListDelegatedAccounts lists one page of the resource accounts a principal holds delegate access to through its own grants
+  // (the inverse of ListDelegates), each with the principal's access level. Access the principal only has through
+  // membership of a group is not included: list the principal's groups with DirectoryService.ListGroupsForMember and
+  // call this for each group. Personal accounts are never listed. Admin only; tenant from the caller's context.
+  rpc ListDelegatedAccounts(accounts.v1.ListDelegatedAccountsRequest) returns (accounts.v1.ListDelegatedAccountsResponse);
+
+  // AddResourceAccountCapability idempotently adds a new JMAP capability to a resource account and provisions the required resources.
+  rpc AddResourceAccountCapability(accounts.v1.AddResourceAccountCapabilityRequest) returns (accounts.v1.AddResourceAccountCapabilityResponse);
+
+  // ListAccountAliases lists one page of aliases (receiving addresses) for an account.
+  rpc ListAccountAliases(accounts.v1.ListAccountAliasesRequest) returns (accounts.v1.ListAccountAliasesResponse);
+
+  // CreateAlias creates a new alias for an account (validates domain is configured).
+  rpc CreateAlias(accounts.v1.CreateAliasRequest) returns (accounts.v1.CreateAliasResponse);
+
+  // UpdateAlias updates alias properties (IsActive).
+  rpc UpdateAlias(accounts.v1.UpdateAliasRequest) returns (accounts.v1.UpdateAliasResponse);
+
+  // DeleteAlias deletes an alias (can delete primary aliases).
+  rpc DeleteAlias(accounts.v1.DeleteAliasRequest) returns (accounts.v1.DeleteAliasResponse);
+
+  // AddUserAccountCapability idempotently adds a new JMAP capability to the user's primary account and provisions the required resources.
+  rpc AddUserAccountCapability(directory.v1.AddUserAccountCapabilityRequest) returns (directory.v1.AddUserAccountCapabilityResponse);
+
+  // RenameUserAccount changes the name of a user's primary account. Fails with not-found when the user has no primary account.
+  rpc RenameUserAccount(RenameUserAccountRequest) returns (RenameUserAccountResponse);
+}
+
+// RenameUserAccountRequest names the user whose primary account is renamed.
+message RenameUserAccountRequest {
+  string user_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^usr_[a-zA-Z0-9_-]{21}$"
+  }];
+  // name: The new name of the primary account.
+  string name = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// RenameUserAccountResponse returns the user with the renamed primary account.
+message RenameUserAccountResponse {
+  directory.v1.User user = 1;
+}

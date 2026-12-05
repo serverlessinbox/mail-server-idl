@@ -43,6 +43,17 @@ func protoFile(name string, withService bool) *descriptorpb.FileDescriptorProto 
 
 func runPlugin(t *testing.T, files ...*descriptorpb.FileDescriptorProto) []string {
 	t.Helper()
+	var names []string
+	for _, file := range runPluginFiles(t, files...) {
+		names = append(names, file.GetName())
+	}
+	return names
+}
+
+// runPluginFiles runs the plugin over files, generating every one of them, and returns the
+// output files in the order the plugin wrote them.
+func runPluginFiles(t *testing.T, files ...*descriptorpb.FileDescriptorProto) []*pluginpb.CodeGeneratorResponse_File {
+	t.Helper()
 	renderer, err := render.NewRenderer()
 	if err != nil {
 		t.Fatalf("NewRenderer: %v", err)
@@ -72,11 +83,71 @@ func runPlugin(t *testing.T, files ...*descriptorpb.FileDescriptorProto) []strin
 	if response.GetError() != "" {
 		t.Fatalf("response error: %s", response.GetError())
 	}
-	var names []string
-	for _, file := range response.File {
-		names = append(names, file.GetName())
+	return response.File
+}
+
+// TestRunImportsEachMessageFromItsDeclaringFile: the rpc's request and response messages live in
+// two other proto files, one in the service's package and one in common.v1. Each type must be
+// imported from the _pb module of the file that declares it, relative to the client's folder.
+func TestRunImportsEachMessageFromItsDeclaringFile(t *testing.T) {
+	common := &descriptorpb.FileDescriptorProto{
+		Name:        proto.String("common/v1/common.proto"),
+		Package:     proto.String("common.v1"),
+		Syntax:      proto.String("proto3"),
+		Options:     &descriptorpb.FileOptions{GoPackage: proto.String("example.com/common/v1;commonv1")},
+		MessageType: []*descriptorpb.DescriptorProto{{Name: proto.String("Ref")}},
 	}
-	return names
+	resource := &descriptorpb.FileDescriptorProto{
+		Name:    proto.String("accounts/v1/resource_accounts.proto"),
+		Package: proto.String("accounts.v1"),
+		Syntax:  proto.String("proto3"),
+		Options: &descriptorpb.FileOptions{GoPackage: proto.String("example.com/accounts/v1;accountsv1")},
+		MessageType: []*descriptorpb.DescriptorProto{
+			{Name: proto.String("CreateThingRequest")},
+			{Name: proto.String("CreateThingResponse")},
+		},
+	}
+	accounts := &descriptorpb.FileDescriptorProto{
+		Name:       proto.String("accounts/v1/accounts.proto"),
+		Package:    proto.String("accounts.v1"),
+		Syntax:     proto.String("proto3"),
+		Dependency: []string{"accounts/v1/resource_accounts.proto", "common/v1/common.proto"},
+		Options:    &descriptorpb.FileOptions{GoPackage: proto.String("example.com/accounts/v1;accountsv1")},
+		Service: []*descriptorpb.ServiceDescriptorProto{{
+			Name: proto.String("ThingsService"),
+			Method: []*descriptorpb.MethodDescriptorProto{
+				{
+					Name:       proto.String("Create"),
+					InputType:  proto.String(".accounts.v1.CreateThingRequest"),
+					OutputType: proto.String(".accounts.v1.CreateThingResponse"),
+				},
+				{
+					Name:       proto.String("Lookup"),
+					InputType:  proto.String(".common.v1.Ref"),
+					OutputType: proto.String(".accounts.v1.CreateThingResponse"),
+				},
+			},
+		}},
+	}
+
+	var client string
+	for _, file := range runPluginFiles(t, common, resource, accounts) {
+		if file.GetName() == "accounts/v1/accounts_client.ts" {
+			client = file.GetContent()
+		}
+	}
+	if client == "" {
+		t.Fatal("accounts/v1/accounts_client.ts was not generated")
+	}
+	for _, want := range []string{
+		"  CreateThingRequest,\n  CreateThingResponse,\n} from './resource_accounts_pb';",
+		"  Ref,\n} from '../../common/v1/common_pb';",
+		"  RefSchema,\n} from '../../common/v1/common_pb';",
+	} {
+		if !strings.Contains(client, want) {
+			t.Errorf("client lacks the import block %q:\n%s", want, client)
+		}
+	}
 }
 
 func TestRunWritesPerServiceFilesThenWrapperAndIndex(t *testing.T) {

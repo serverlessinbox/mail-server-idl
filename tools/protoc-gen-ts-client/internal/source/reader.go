@@ -45,6 +45,8 @@ func (r *Reader) readMethod(method *protogen.Method) model.Method {
 		Name:              model.MethodName(method.GoName),
 		Input:             model.TypeName(method.Input.GoIdent.GoName),
 		Output:            model.TypeName(method.Output.GoIdent.GoName),
+		InputFile:         model.ProtoName(method.Input.Desc.ParentFile().Path()),
+		OutputFile:        model.ProtoName(method.Output.Desc.ParentFile().Path()),
 		Comment:           model.Comment(method.Comments.Leading),
 		Streaming:         method.Desc.IsStreamingClient() || method.Desc.IsStreamingServer(),
 		HasRequiredFields: r.hasRequiredFields(method.Input),

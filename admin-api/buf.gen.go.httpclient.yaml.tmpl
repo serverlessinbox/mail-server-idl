@@ -16,80 +16,49 @@ managed:
     - file_option: cc_enable_arenas
   override:
     - file_option: go_package
-      path: aliases.proto
-      value: @GO_PACKAGE_PREFIX@/aliases;aliasesv1
+      path: common/v1
+      value: @GO_PACKAGE_PREFIX@/common/v1;commonv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: audit.proto
-      value: @GO_PACKAGE_PREFIX@/audit;auditv1
+      path: accounts/v1
+      value: @GO_PACKAGE_PREFIX@/accounts/v1;accountsv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: common.proto
-      value: @GO_PACKAGE_PREFIX@/common;commonv1
+      path: console/v1
+      value: @GO_PACKAGE_PREFIX@/console/v1;consolev1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: domains.proto
-      value: @GO_PACKAGE_PREFIX@/domains;domainsv1
+      path: directory/v1
+      value: @GO_PACKAGE_PREFIX@/directory/v1;directoryv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: email_identities.proto
-      value: @GO_PACKAGE_PREFIX@/email_identities;email_identitiesv1
+      path: domains/v1
+      value: @GO_PACKAGE_PREFIX@/domains/v1;domainsv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: groups.proto
-      value: @GO_PACKAGE_PREFIX@/groups;groupsv1
+      path: idpusers/v1
+      value: @GO_PACKAGE_PREFIX@/idpusers/v1;idpusersv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: idp_users.proto
-      value: @GO_PACKAGE_PREFIX@/idp_users;idp_usersv1
+      path: installation/v1
+      value: @GO_PACKAGE_PREFIX@/installation/v1;installationv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: mail_feedback.proto
-      value: @GO_PACKAGE_PREFIX@/mail_feedback;mail_feedbackv1
+      path: mailflow/v1
+      value: @GO_PACKAGE_PREFIX@/mailflow/v1;mailflowv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: mail_log.proto
-      value: @GO_PACKAGE_PREFIX@/mail_log;mail_logv1
+      path: support/v1
+      value: @GO_PACKAGE_PREFIX@/support/v1;supportv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
-      path: monitoring.proto
-      value: @GO_PACKAGE_PREFIX@/monitoring;monitoringv1
-      module: buf.build/serverlessinbox/mail-server-idl-admin-api
-    - file_option: go_package
-      path: failed_messages.proto
-      value: @GO_PACKAGE_PREFIX@/failed_messages;failedmessagesv1
-      module: buf.build/serverlessinbox/mail-server-idl-admin-api
-    - file_option: go_package
-      path: resource_accounts.proto
-      value: @GO_PACKAGE_PREFIX@/resource_accounts;resourceaccountsv1
-      module: buf.build/serverlessinbox/mail-server-idl-admin-api
-    - file_option: go_package
-      path: setup.proto
-      value: @GO_PACKAGE_PREFIX@/setup;setupv1
-      module: buf.build/serverlessinbox/mail-server-idl-admin-api
-    - file_option: go_package
-      path: stack_update.proto
-      value: @GO_PACKAGE_PREFIX@/stack_update;stackupdatev1
-      module: buf.build/serverlessinbox/mail-server-idl-admin-api
-    - file_option: go_package
-      path: status.proto
-      value: @GO_PACKAGE_PREFIX@/status;statusv1
-      module: buf.build/serverlessinbox/mail-server-idl-admin-api
-    - file_option: go_package
-      path: support.proto
-      value: @GO_PACKAGE_PREFIX@/support;supportv1
-      module: buf.build/serverlessinbox/mail-server-idl-admin-api
-    - file_option: go_package
-      path: suppression.proto
-      value: @GO_PACKAGE_PREFIX@/suppression;suppressionv1
-      module: buf.build/serverlessinbox/mail-server-idl-admin-api
-    - file_option: go_package
-      path: users.proto
-      value: @GO_PACKAGE_PREFIX@/users;usersv1
+      path: updates/v1
+      value: @GO_PACKAGE_PREFIX@/updates/v1;updatesv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
 plugins:
   - local: ["../tools/protoc-gen-go-http-client/protoc-gen-go-http-client"]
     out: .
+    strategy: all
     opt:
       - client_mode=external
       - client_package=@CLIENT_PACKAGE@

@@ -1,0 +1,166 @@
+syntax = "proto3";
+
+package directory.v1;
+
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+// GroupPrincipal represents a group principal.
+message GroupPrincipal {
+  // group_id: The principal ID for this group (grp_ prefix).
+  string group_id = 1;
+  // name: Display name for the group.
+  string name = 2;
+  // owner_principal_id: The user principal (user_ prefix) who administers this group.
+  string owner_principal_id = 3;
+  // member_count: Number of user principals that are members of the group. Set by ListGroupPrincipals; absent elsewhere.
+  optional int32 member_count = 4;
+  // delegated_account_count: Number of resource accounts the group holds a delegate grant on. Set by ListGroupPrincipals; absent elsewhere.
+  optional int32 delegated_account_count = 5;
+}
+
+message CreateGroupPrincipalRequest {
+  // name: Display name for the group principal.
+  string name = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  // owner_principal_id: The user principal who will own/administer this group.
+  string owner_principal_id = 2 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^usr_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+message CreateGroupPrincipalResponse {
+  // group: The newly created group principal and its provisioned account.
+  GroupPrincipal group = 1;
+}
+
+message GetGroupPrincipalRequest {
+  // group_id: The group principal ID to retrieve (grp_ prefix).
+  string group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^grp_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+message GetGroupPrincipalResponse {
+  // group: The requested group principal.
+  GroupPrincipal group = 1;
+}
+
+message ListGroupPrincipalsRequest {
+  // page_size: Maximum group principals to return. Unset means 50.
+  optional int32 page_size = 1 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  // page_token: Token from the previous response. Empty or unset for the first page.
+  optional string page_token = 2 [(validate.rules).string.max_len = 512];
+}
+
+message ListGroupPrincipalsResponse {
+  // groups: One page of group principals for the tenant, in arbitrary order.
+  repeated GroupPrincipal groups = 1;
+  // next_page_token: Token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+message UpdateGroupPrincipalRequest {
+  string group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^grp_[a-zA-Z0-9_-]{21}$"
+  }];
+  // name: New display name for the group.
+  string name = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+}
+
+message UpdateGroupPrincipalResponse {
+  // group: The updated group principal.
+  GroupPrincipal group = 1;
+}
+
+message DeleteGroupPrincipalRequest {
+  string group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^grp_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+message DeleteGroupPrincipalResponse {}
+
+// GroupMember represents a user principal that is a member of a group.
+message GroupMember {
+  // member_id: The member principal ID (usr_* prefix).
+  string member_id = 1;
+  // added_by: The principal ID that added this member.
+  string added_by = 2;
+  // added_at: When this membership was created.
+  google.protobuf.Timestamp added_at = 3;
+}
+
+message AddGroupMemberRequest {
+  // group_id: The group to add the member to.
+  string group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^grp_[a-zA-Z0-9_-]{21}$"
+  }];
+  // member_id: The principal ID to add as a member (usr_* prefix).
+  string member_id = 2 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^usr_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+message AddGroupMemberResponse {}
+
+message RemoveGroupMemberRequest {
+  // group_id: The group to remove the member from.
+  string group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^grp_[a-zA-Z0-9_-]{21}$"
+  }];
+  // member_id: The principal ID to remove from the group (usr_* prefix).
+  string member_id = 2 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^usr_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+message RemoveGroupMemberResponse {}
+
+message ListGroupMembersRequest {
+  // group_id: The group whose members to list.
+  string group_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^grp_[a-zA-Z0-9_-]{21}$"
+  }];
+  // page_size: Maximum members to return. Unset means 50.
+  optional int32 page_size = 2 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  // page_token: Token from the previous response. Empty or unset for the first page.
+  optional string page_token = 3 [(validate.rules).string.max_len = 512];
+}
+
+message ListGroupMembersResponse {
+  // members: One page of user principals that are members of the group.
+  repeated GroupMember members = 1;
+  // next_page_token: Token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// ListGroupsForMemberRequest names the user whose group memberships to list.
+message ListGroupsForMemberRequest {
+  string member_id = 1 [(validate.rules).string = {min_len: 1, pattern: "^usr_[a-zA-Z0-9_-]{21}$"}];  // same rule as AddGroupMemberRequest.member_id
+  // page_size: Maximum groups to return. Unset means 50.
+  optional int32 page_size = 2 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  // page_token: Token from the previous response. Empty or unset for the first page.
+  optional string page_token = 3 [(validate.rules).string.max_len = 512];
+}
+
+// ListGroupsForMemberResponse returns one page of the groups the user belongs to.
+message ListGroupsForMemberResponse {
+  repeated string group_ids = 1;  // grp_ prefix; arbitrary order; empty when the user is in none
+  // next_page_token: Token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}

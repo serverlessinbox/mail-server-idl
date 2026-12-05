@@ -1,0 +1,188 @@
+syntax = "proto3";
+
+package support.v1;
+
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+// SupportService manages support cases and role-based access control.
+// Access is granted when all three conditions hold:
+// - case.status == "open"
+// - tier ∈ case.allowedTiers
+// - now < case.activeUntil
+service SupportService {
+  // OpenSupportCase opens a new support case with optional tier grants.
+  // The returned caseId serves as both the external ID for trust policy and the primary case identifier.
+  // Opening a case with an empty allowedTiers grants no access until tiers are set via SetSupportCaseTiers.
+  rpc OpenSupportCase(OpenSupportCaseRequest) returns (OpenSupportCaseResponse);
+
+  // CloseSupportCase closes an open support case, revoking access immediately.
+  // Closing an already-closed case is a no-op. Case history and audit trail are retained.
+  rpc CloseSupportCase(CloseSupportCaseRequest) returns (CloseSupportCaseResponse);
+
+  // ListSupportCases lists one page of support cases for the tenant.
+  // status is the typed SupportCaseStatus. access_active tells whether a case currently grants access;
+  // the server computes it from the three-condition predicate.
+  rpc ListSupportCases(ListSupportCasesRequest) returns (ListSupportCasesResponse);
+
+  // SetSupportCaseTiers sets the allowed tiers for a support case.
+  // The tier list may be empty, which revokes access without closing the case.
+  // Changes tiers only; the access window (active_until) is unchanged. Extending or restoring the window is SetSupportCaseActiveUntil.
+  // Pointer rows are diffed: tiers added get pointer rows written, tiers removed get them deleted.
+  // Returns the updated case.
+  rpc SetSupportCaseTiers(SetSupportCaseTiersRequest) returns (SetSupportCaseTiersResponse);
+
+  // SetSupportCaseActiveUntil sets the activation window for a support case.
+  // This RPC handles both extension (setting a future time) and immediate deactivation (setting now).
+  // Deactivation does not close the case; reactivation restores the same caseId, externalId, and tier set.
+  // The window is capped at 7 days; attempts to exceed it are rejected server-side.
+  rpc SetSupportCaseActiveUntil(SetSupportCaseActiveUntilRequest) returns (SetSupportCaseActiveUntilResponse);
+
+  // ListSupportRoleAssumptions lists one page of CloudTrail AssumeRole events recorded for a support case,
+  // combining archived (DynamoDB) and live (CloudTrail Event history) results, deduplicated by eventId.
+  rpc ListSupportRoleAssumptions(ListSupportRoleAssumptionsRequest) returns (ListSupportRoleAssumptionsResponse);
+}
+
+// RoleTier enumerates the types of support roles that can be granted access.
+enum RoleTier {
+  ROLE_TIER_UNSPECIFIED = 0;
+  ROLE_TIER_DIAG = 1;              // support-diag: read-only diagnostics
+  ROLE_TIER_CONFIG_READ = 2;        // support-config-read: read-only config access
+  // Future tiers (Phase 2+): ROLE_TIER_REMEDIATE, ROLE_TIER_MAIL_META, ROLE_TIER_MAIL_BODY
+}
+
+// SupportCaseStatus is the lifecycle state of a support case.
+enum SupportCaseStatus {
+  SUPPORT_CASE_STATUS_UNSPECIFIED = 0;
+  SUPPORT_CASE_STATUS_OPEN = 1;    // Stored as "open"
+  SUPPORT_CASE_STATUS_CLOSED = 2;  // Stored as "closed"
+}
+
+// SupportCase represents a single support grant.
+// Access is granted iff: status == "open" AND tier ∈ allowedTiers AND now < activeUntil.
+message SupportCase {
+  string case_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];                                          // Unique case identifier (also externalId for trust policy)
+  SupportCaseStatus status = 4 [(validate.rules).enum.defined_only = true];  // Lifecycle state of the case
+  google.protobuf.Timestamp opened_at = 6;    // When the case was opened (UTC)
+  string opened_by = 7 [(validate.rules).string.max_len = 255];         // User who opened the case (format: usr_<id>)
+  optional google.protobuf.Timestamp closed_at = 8;   // When the case was closed (UTC, unset if open)
+  optional string closed_by = 9 [(validate.rules).string.max_len = 255]; // User who closed the case (format: usr_<id>)
+  repeated RoleTier allowed_tiers = 10;                                  // The tiers granted for this case (may be empty)
+  google.protobuf.Timestamp active_until = 11;                          // When the access window expires; deactivation does not close the case
+  string subject = 12 [(validate.rules).string = {
+    min_len: 1
+    max_len: 512
+  }];                                          // Brief subject line for the support case
+  optional string description = 13 [(validate.rules).string.max_len = 10000];  // Detailed description of the support case (optional, supports multi-line)
+  bool access_active = 14;                     // True when status is OPEN and active_until is after the server's time at the response
+}
+
+// OpenSupportCaseRequest opens a new support case.
+message OpenSupportCaseRequest {
+  string subject = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 512
+  }];     // Brief subject line for the support case
+  optional string description = 3 [(validate.rules).string.max_len = 10000];  // Detailed description of the support case (optional, supports multi-line)
+  repeated RoleTier allowed_tiers = 4;                                  // The role tiers to grant (may be empty; grants nothing until set)
+  optional int64 activation_seconds = 5 [(validate.rules).int64 = {gte: 300}];  // Seconds from now until access deactivates (default 259200 = 3 days, min 5 minutes, max 7 days server-side)
+}
+
+// OpenSupportCaseResponse returns the opened case ID.
+message OpenSupportCaseResponse {
+  string case_id = 1;  // Unique case identifier (also used as externalId in trust policy)
+}
+
+// CloseSupportCaseRequest closes an open support case.
+message CloseSupportCaseRequest {
+  string case_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];  // The case ID to close
+}
+
+// CloseSupportCaseResponse is empty (only status matters).
+message CloseSupportCaseResponse {}
+
+// SetSupportCaseTiersRequest sets the allowed tiers for a case.
+message SetSupportCaseTiersRequest {
+  string case_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];  // The case ID to update
+  repeated RoleTier allowed_tiers = 2;  // The new tier list (may be empty to revoke access)
+}
+
+// SetSupportCaseTiersResponse returns the updated case.
+message SetSupportCaseTiersResponse {
+  SupportCase case = 1;  // The updated support case
+}
+
+// SetSupportCaseActiveUntilRequest sets the activation window for a case.
+message SetSupportCaseActiveUntilRequest {
+  string case_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];  // The case ID to update
+  google.protobuf.Timestamp active_until = 2;  // The new activation window end time (UTC); may be now or in the past to deactivate
+}
+
+// SetSupportCaseActiveUntilResponse returns the updated case.
+message SetSupportCaseActiveUntilResponse {
+  SupportCase case = 1;  // The updated support case
+}
+
+// ListSupportCasesRequest lists support cases for the tenant.
+message ListSupportCasesRequest {
+  // page_size: Maximum cases to return. Unset means 50.
+  optional int32 page_size = 1 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  // page_token: Token from the previous response. Empty or unset for the first page.
+  optional string page_token = 2 [(validate.rules).string.max_len = 512];
+}
+
+// ListSupportCasesResponse returns one page of support cases.
+message ListSupportCasesResponse {
+  repeated SupportCase cases = 1;  // Support cases for this page
+  // next_page_token: Token for the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// SupportRoleAssumption represents a single CloudTrail AssumeRole event for a support case.
+message SupportRoleAssumption {
+  string event_id = 1;                            // CloudTrail eventID (UUID) -- the dedupe key
+  google.protobuf.Timestamp event_time = 2;
+  string assuming_principal = 3 [(validate.rules).string.max_len = 1024];
+  string role_session_name = 4 [(validate.rules).string.max_len = 1024];  // AWS field name; equals the caseId
+  string source_ip_address = 5 [(validate.rules).string.max_len = 1024];
+  string role_assumed = 6 [(validate.rules).string.max_len = 1024];
+  optional string external_id = 7 [(validate.rules).string.max_len = 1024];  // opportunistic secondary evidence, often absent
+  // tier: Derived from the text after the last "/" of role_assumed: a name matching "config[-_]?read" (case-insensitive) is CONFIG_READ,
+  // otherwise one matching "diag" (case-insensitive) is DIAG. Absent when neither matches.
+  optional RoleTier tier = 8 [(validate.rules).enum.defined_only = true];
+}
+
+// ListSupportRoleAssumptionsRequest lists CloudTrail AssumeRole events for a support case.
+message ListSupportRoleAssumptionsRequest {
+  string case_id = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];  // The case ID to list role assumptions for
+  // page_size: Maximum role assumptions to return. Unset means 50.
+  optional int32 page_size = 2 [(validate.rules).int32 = {gte: 1, lte: 100}];
+  // page_token: Token from the previous response. Empty or unset for the first page.
+  optional string page_token = 3 [(validate.rules).string.max_len = 512];
+}
+
+// ListSupportRoleAssumptionsResponse returns one page of the merged, deduplicated set of role assumptions.
+message ListSupportRoleAssumptionsResponse {
+  repeated SupportRoleAssumption assumptions = 1;
+  // live_lookup_complete is false when the live CloudTrail half failed or is not yet authoritative.
+  // CloudTrail events take ~15 minutes to appear, so the UI must be able to say "may not have propagated
+  // yet" instead of presenting an ambiguous empty list.
+  bool live_lookup_complete = 2;
+  // next_page_token: Token for the next page. Empty on the last page.
+  string next_page_token = 3;
+}

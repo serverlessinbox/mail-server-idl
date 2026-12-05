@@ -36,9 +36,9 @@ func sampleFile() model.File {
 			Name:    "EmailIdentitiesService",
 			Comment: " Manages identities.\n",
 			Methods: []model.Method{
-				{Name: "ListIdentities", Input: "ListIdentitiesRequest", Output: "ListIdentitiesResponse", HasRequiredFields: false},
-				{Name: "GetIdentity", Input: "GetIdentityRequest", Output: "GetIdentityResponse", Comment: " Gets one.\n", HasRequiredFields: true},
-				{Name: "WatchIdentities", Input: "WatchRequest", Output: "WatchResponse", Streaming: true},
+				{Name: "ListIdentities", Input: "ListIdentitiesRequest", Output: "ListIdentitiesResponse", InputFile: "proto/email_identities.proto", OutputFile: "proto/email_identities.proto", HasRequiredFields: false},
+				{Name: "GetIdentity", Input: "GetIdentityRequest", Output: "GetIdentityResponse", InputFile: "proto/email_identities.proto", OutputFile: "proto/email_identities.proto", Comment: " Gets one.\n", HasRequiredFields: true},
+				{Name: "WatchIdentities", Input: "WatchRequest", Output: "WatchResponse", InputFile: "proto/email_identities.proto", OutputFile: "proto/email_identities.proto", Streaming: true},
 			},
 		}},
 	}
@@ -55,8 +55,8 @@ func TestServiceDefinitionDataSkipsStreamingMethodsButImportsThem(t *testing.T) 
 	if !reflect.DeepEqual(data.Methods, wantMethods) {
 		t.Errorf("Methods = %#v, want %#v", data.Methods, wantMethods)
 	}
-	if len(data.Imports.Methods) != 3 {
-		t.Errorf("Imports.Methods has %d entries, want all 3 methods", len(data.Imports.Methods))
+	if len(data.Imports.Modules) != 1 || len(data.Imports.Modules[0].Messages) != 6 {
+		t.Errorf("Imports.Modules = %#v, want one module with the 6 messages of all 3 methods", data.Imports.Modules)
 	}
 	if data.BasePath != "/email-identities" || data.Imports.PbImport != "./email_identities_pb" {
 		t.Errorf("BasePath = %q, PbImport = %q", data.BasePath, data.Imports.PbImport)

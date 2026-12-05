@@ -83,6 +83,28 @@ func TestServiceNames(t *testing.T) {
 	}
 }
 
+func TestTypeImport(t *testing.T) {
+	n := NewNaming()
+	cases := []struct {
+		name     string
+		from, to model.ProtoName
+		want     string
+	}{
+		{"same folder", "accounts/v1/accounts.proto", "accounts/v1/resource_accounts.proto", "./resource_accounts_pb"},
+		{"sibling folder", "accounts/v1/accounts.proto", "directory/v1/users.proto", "../../directory/v1/users_pb"},
+		{"common package", "accounts/v1/accounts.proto", "common/v1/common.proto", "../../common/v1/common_pb"},
+		{"root service to nested", "accounts.proto", "common/v1/common.proto", "./common/v1/common_pb"},
+		{"nested service to root", "a/b/svc.proto", "common.proto", "../../common_pb"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := n.TypeImport(tc.from, tc.to); got != tc.want {
+				t.Errorf("TypeImport(%q, %q) = %q, want %q", tc.from, tc.to, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestImportSpecifiers(t *testing.T) {
 	n := NewNaming()
 	cases := []struct {
