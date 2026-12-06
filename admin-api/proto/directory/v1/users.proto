@@ -46,6 +46,9 @@ message IdpIdentity {
   // OIDC subject ("sub") claim value.
   string sub = 2 [(validate.rules).string = {min_len: 1, max_len: 255}];
 
+  // Human-friendly username derived from claims.
+  string username = 3 [(validate.rules).string = {min_len: 1, max_len: 255}];
+
   // Optional email claim value.
   optional string email = 4 [(validate.rules).string = {email: true, max_len: 255}];
 
