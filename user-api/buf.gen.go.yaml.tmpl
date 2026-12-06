@@ -15,20 +15,20 @@ managed:
     - file_option: cc_enable_arenas
   override:
     - file_option: go_package
-      path: preferences.proto
-      value: @GO_PACKAGE_PREFIX@/userapi;userapiv1
+      path: common/v1
+      value: @GO_PACKAGE_PREFIX@/common/v1;commonv1
       module: buf.build/serverlessinbox/mail-server-idl-user-api
     - file_option: go_package
-      path: jobs.proto
-      value: @GO_PACKAGE_PREFIX@/userapi;userapiv1
+      path: jobs/v1
+      value: @GO_PACKAGE_PREFIX@/jobs/v1;jobsv1
       module: buf.build/serverlessinbox/mail-server-idl-user-api
     - file_option: go_package
-      path: personal_access_tokens.proto
-      value: @GO_PACKAGE_PREFIX@/userapi;userapiv1
+      path: personal_access_tokens/v1
+      value: @GO_PACKAGE_PREFIX@/personal_access_tokens/v1;personalaccesstokensv1
       module: buf.build/serverlessinbox/mail-server-idl-user-api
     - file_option: go_package
-      path: common.proto
-      value: @GO_PACKAGE_PREFIX@/userapi/common;commonv1
+      path: preferences/v1
+      value: @GO_PACKAGE_PREFIX@/preferences/v1;preferencesv1
       module: buf.build/serverlessinbox/mail-server-idl-user-api
 plugins:
   - local: ../tools/bin/protoc-gen-go
