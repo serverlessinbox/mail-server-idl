@@ -91,6 +91,12 @@ message ListMailLogRequest {
   optional string page_token = 5 [(validate.rules).string.max_len = 2048];
   // outcomes: Outcomes to keep. Empty keeps every outcome. Applied after the query, so a page may hold fewer rows than page_size while next_page_token is not empty.
   repeated MailLogOutcome outcomes = 6 [(validate.rules).repeated = {max_items: 6, unique: true, items: {enum: {defined_only: true, not_in: [0]}}}];
+  // subject: Text to find in the subject of the entries. Use it to locate one message by part of its subject.
+  //   The value is trimmed, then matched as a case-insensitive substring of each entry's subject; no wildcards or regex.
+  //   Unset or blank keeps every entry. Combined with outcomes by AND.
+  //   Applied after the query, so a page may hold fewer rows than page_size, even none, while next_page_token is not empty.
+  //   A value longer than 120 characters is rejected as INVALID_ARGUMENT.
+  optional string subject = 7 [(validate.rules).string.max_len = 120];
 }
 
 // ListMailLogResponse returns one page of log entries.
