@@ -4,6 +4,7 @@ package accounts.v1;
 
 import "accounts/v1/aliases.proto";
 import "accounts/v1/resource_accounts.proto";
+import "common/v1/common.proto";
 import "directory/v1/users.proto";
 import "validate/validate.proto";
 
@@ -66,6 +67,12 @@ service AccountsService {
   // AddUserAccountCapability idempotently adds a new JMAP capability to the user's primary account and provisions the required resources.
   rpc AddUserAccountCapability(directory.v1.AddUserAccountCapabilityRequest) returns (directory.v1.AddUserAccountCapabilityResponse);
 
+  // GetAccount returns one account of the tenant by id: a user's primary account, the account of a shared mailbox,
+  // or any other. The account's own fields only (name, primary email, capabilities, owner principal id); linked
+  // resources stay ids. Fails with ERROR_CODE_NOT_FOUND when no account of the tenant has the id. Admin only;
+  // tenant from the caller's context.
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);
+
   // RenameUserAccount changes the name of a user's primary account. Fails with not-found when the user has no primary account.
   rpc RenameUserAccount(RenameUserAccountRequest) returns (RenameUserAccountResponse);
 }
@@ -86,4 +93,19 @@ message RenameUserAccountRequest {
 // RenameUserAccountResponse returns the user with the renamed primary account.
 message RenameUserAccountResponse {
   directory.v1.User user = 1;
+}
+
+// GetAccountRequest names the account to retrieve.
+message GetAccountRequest {
+  // account_id: The account to retrieve (acc_ prefix).
+  string account_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^acc_[a-zA-Z0-9_-]{21}$"
+  }];
+}
+
+// GetAccountResponse returns the requested account.
+message GetAccountResponse {
+  // account: The requested account; always set on success.
+  common.v1.Account account = 1;
 }
