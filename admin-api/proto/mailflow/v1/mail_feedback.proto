@@ -58,9 +58,9 @@ message MailFeedback {
   }];                      // Related EmailSubmission ID
   string ses_message_id = 10 [(validate.rules).string.max_len = 255];                    // SES MessageID
 
-  // Enrichment / tag context (optional)
-  optional string domain = 13 [(validate.rules).string.max_len = 255];                   // Domain tag from SES outbound send
-  optional string identity_email = 14 [(validate.rules).string.max_len = 255];          // Identity email (for display)
+  // 13 and 14: the sender address and the domain tag; entries link to the identity by identity_id.
+  reserved 13, 14;
+  reserved "domain", "identity_email";
 
   // Type-specific metadata: exactly one is set, matching type
   oneof metadata {
