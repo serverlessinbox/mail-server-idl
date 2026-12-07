@@ -24,8 +24,14 @@ message GetOverviewRequest {
   // Defaults to 60 when unset.
   int32 lookback_minutes = 1 [(validate.rules).int32 = {gte: 1, lte: 1440}];
 
-  // Period for metric datapoints (seconds). Defaults to 60 when unset.
+  // Width of one metric datapoint (seconds). Defaults to 60 when unset.
+  // Rounded up to a multiple of 60, then raised so the lookback holds at
+  // most 60 datapoints: at least ceil(lookback_minutes / 60) * 60 seconds.
   int32 period_seconds = 2 [(validate.rules).int32 = {gte: 60, lte: 3600}];
+
+  // area: Limits lambdas to one product area. Unset returns every discovered
+  // Lambda. Set returns only the Lambdas of that area and fills duration_p95_ms.
+  optional HealthArea area = 3 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
 }
 
 message GetOverviewResponse {
@@ -70,7 +76,8 @@ message LambdaOverview {
   int64 errors = 11;
   int64 throttles = 12;
 
-  // Percentile duration in milliseconds.
+  // Percentile duration in milliseconds. Filled only when the request set area;
+  // otherwise 0.
   double duration_p95_ms = 20;
 }
 
