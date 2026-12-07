@@ -84,11 +84,11 @@ message ListAuditLogsRequest {
   // All filters are optional and use AND logic if multiple are provided
   // No filters = timeline (all logs, most efficient)
   // Operation filter only = uses GSI2 index (efficient, prefix match on service/method)
-  // Actor filter = both actor_type and actor_id enforced by ActorFilter message (uses GSI3, efficient)
+  // Actor filter = actor_type, with an optional actor_id, enforced by ActorFilter message (uses GSI3, efficient)
   // Both operation and actor = uses GSI2 + client-side actor filtering (less efficient)
   
   optional string operation = 1 [(validate.rules).string.max_len = 255];        // Prefix match on operation (e.g., "domains" matches "domains/AddDomain")
-  optional ActorFilter actor = 2;       // Actor filter (includes both actor_type and actor_id)
+  optional ActorFilter actor = 2;       // Actor filter (actor_type, with an optional actor_id; a type alone matches all actors of that type)
   optional int32 page_size = 3 [(validate.rules).int32 = {gte: 1, lte: 100}];             // Max number of logs to return (default 50, max 100)
   optional string page_token = 4 [(validate.rules).string.max_len = 512];       // Token from previous response for pagination
 }
