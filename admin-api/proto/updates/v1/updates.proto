@@ -31,7 +31,7 @@ service UpdatesService {
   // version and the latest version on its track. Read-only.
   rpc ListInstalledArtifacts(ListInstalledArtifactsRequest) returns (ListInstalledArtifactsResponse);
 
-  // TriggerSelfUpdate starts one manual update run and returns once started; the run is asynchronous. Audited.
+  // TriggerSelfUpdate starts one manual update run and returns once started; the run is asynchronous. Returns the run's id. Audited.
   // Refused with ERROR_CODE_CONFLICT, reason INVALID_STATE, when the install has no updater to start.
   rpc TriggerSelfUpdate(TriggerSelfUpdateRequest) returns (TriggerSelfUpdateResponse);
 
@@ -75,6 +75,8 @@ message TriggerSelfUpdateRequest {}
 message TriggerSelfUpdateResponse {
   // accepted: True when the run was started.
   bool accepted = 1;
+  // run_id: The id of the started run, a canonical lowercase UUID the server generated. The same id is last_run.run_id once the run has finished.
+  string run_id = 2 [(validate.rules).string.len = 36];
 }
 
 // ============================================
@@ -106,6 +108,10 @@ message SelfUpdateRun {
   int32 updates_failed = 4;
   // error: Set when outcome is FAILED. At most 256 characters.
   optional string error = 5 [(validate.rules).string.max_len = 256];
+  // run_id: The id of the run, as TriggerSelfUpdate returned it. Absent for a run that was not started with an id by the server, and for records written before run ids existed.
+  optional string run_id = 6 [(validate.rules).string.len = 36];
+  // started_at: When the run started. Absent for records written before run ids existed.
+  optional google.protobuf.Timestamp started_at = 7;
 }
 
 message GetSelfUpdateStatusRequest {}
