@@ -49,6 +49,10 @@ managed:
       value: github.com/serverlessinbox/mail-server-idl/admin-api/installation/v1;installationv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api
     - file_option: go_package
+      path: license/v1
+      value: github.com/serverlessinbox/mail-server-idl/admin-api/license/v1;licensev1
+      module: buf.build/serverlessinbox/mail-server-idl-admin-api
+    - file_option: go_package
       path: mailflow/v1
       value: github.com/serverlessinbox/mail-server-idl/admin-api/mailflow/v1;mailflowv1
       module: buf.build/serverlessinbox/mail-server-idl-admin-api

@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package license.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// LicenseService reads the installation's licence and its Mail account count. It carries no licence key: clients
+// see the licence's facts and counts, never the token or the key it is signed with.
+service LicenseService {
+  // GetLicense returns the stored licence and the number of Mail accounts on the install. With no licence
+  // stored it answers the free plan. Refused with INTERNAL when the stored licence fails verification.
+  rpc GetLicense(license.v1.GetLicenseRequest) returns (license.v1.GetLicenseResponse);
+}
+
+// RefreshAnswer is the outcome of the most recent contact with the licence server.
+enum RefreshAnswer {
+  REFRESH_ANSWER_UNSPECIFIED = 0;
+  // REFRESH_ANSWER_OK: the licence server answered and issued a licence.
+  REFRESH_ANSWER_OK = 1;
+  // REFRESH_ANSWER_SERVER_UNREACHABLE: the licence server could not be reached.
+  REFRESH_ANSWER_SERVER_UNREACHABLE = 2;
+  // REFRESH_ANSWER_REFUSED: the licence server answered and refused to issue a licence.
+  REFRESH_ANSWER_REFUSED = 3;
+  // REFRESH_ANSWER_NEVER_CHECKED: the installation has not contacted the licence server yet.
+  REFRESH_ANSWER_NEVER_CHECKED = 4;
+}
+
+// LicenseKind is the kind of the installed licence.
+enum LicenseKind {
+  LICENSE_KIND_UNSPECIFIED = 0;
+  LICENSE_KIND_FREE = 1;
+  LICENSE_KIND_PAID = 2;
+}
+
+// LicenseStatus is the stored licence as the installation sees it, with the Mail account count.
+message LicenseStatus {
+  // kind: whether the installed licence is free or paid; free when none is stored.
+  LicenseKind kind = 1;
+  // plan_id: the id of the plan the licence was issued for, such as beta or free.
+  string plan_id = 2;
+  // plan_name: the plan's display name, or its id when the licence carries no name; empty when no licence is stored.
+  string plan_name = 16;
+  // aws_account_id: The AWS account the licence is issued to.
+  string aws_account_id = 3;
+  // issued_at: When the licence was last renewed.
+  google.protobuf.Timestamp issued_at = 4;
+  // valid_until: When the licence stops being valid. Past this time the free allowance applies.
+  google.protobuf.Timestamp valid_until = 5;
+  // free_allowance: The number of Mail accounts kept active without a paid licence.
+  int32 free_allowance = 6;
+  // mail_account_limit: The maximum number of Mail accounts the licence allows. Unset when unlimited.
+  optional int32 mail_account_limit = 7;
+  // free_allowance_in_effect: True when the licence is past valid_until or no licence is stored.
+  bool free_allowance_in_effect = 11;
+  // renewal_notice: True when the last renewal is more than 7 days old.
+  bool renewal_notice = 12;
+  // last_checked_at: When the licence server was last contacted. Unset when it never was.
+  optional google.protobuf.Timestamp last_checked_at = 13;
+  // last_answer: The outcome of the last contact with the licence server.
+  RefreshAnswer last_answer = 14;
+  // mail_account_count: The Mail accounts that exist on the install, counted the same way as the creation limit.
+  int32 mail_account_count = 15;
+}
+
+message GetLicenseRequest {}
+
+message GetLicenseResponse {
+  LicenseStatus license = 1;
+}
