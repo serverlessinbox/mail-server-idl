@@ -38,8 +38,10 @@ message LicenseStatus {
   LicenseKind kind = 1;
   // plan_id: the id of the plan the licence was issued for, such as beta or free.
   string plan_id = 2;
-  // plan_name: the plan's display name, or its id when the licence carries no name; empty when no licence is stored.
-  string plan_name = 16;
+  reserved 16;
+  reserved "plan_name";
+  // plan_names: the plan's display name per language, keyed by a language code such as en or nl; empty when the licence carries none or no licence is stored. Clients pick their language and fall back to en, then to plan_id.
+  map<string, string> plan_names = 17;
   // aws_account_id: The AWS account the licence is issued to.
   string aws_account_id = 3;
   // issued_at: When the licence was last renewed.
