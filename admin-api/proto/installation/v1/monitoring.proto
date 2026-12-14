@@ -9,7 +9,7 @@ import "validate/validate.proto";
 // alarms or dashboards, and a drill-down from error summaries to surrounding log context. The operations
 // are declared in InstallationService (installation.proto).
 
-// HealthArea is the product area a Lambda or an error log entry belongs to.
+// HealthArea is the product area a Lambda, a workflow or an error log entry belongs to.
 enum HealthArea {
   HEALTH_AREA_UNSPECIFIED = 0;
   HEALTH_AREA_RECEIVING = 1;  // Inbound mail: email-processor, ses-receipt-forwarder
@@ -17,6 +17,7 @@ enum HealthArea {
   HEALTH_AREA_SIGN_IN = 3;    // Authentication and the API Lambdas
   HEALTH_AREA_SEARCH = 4;     // Search indexing: tantivy-indexer
   HEALTH_AREA_OTHER = 5;      // Every other Lambda, and any log group that names no Lambda
+  HEALTH_AREA_INFRASTRUCTURE = 6;  // The install's own upkeep: update, deploy, cleanup and setup functions, and its Step Functions workflows
 }
 
 message GetOverviewRequest {
@@ -39,6 +40,9 @@ message GetOverviewResponse {
   repeated CloudFrontOverview cloudfront_distributions = 2;
   repeated LambdaOverview lambdas = 3;
   repeated SqsQueueOverview sqs_queues = 4;
+  // Every discovered Step Functions workflow of the install, sorted by state_machine_name. Set area
+  // limits the result to HEALTH_AREA_INFRASTRUCTURE; any other area returns none.
+  repeated StateMachineOverview state_machines = 5;
 }
 
 message ApiGatewayOverview {
@@ -79,6 +83,21 @@ message LambdaOverview {
   // Percentile duration in milliseconds. Filled only when the request set area;
   // otherwise 0.
   double duration_p95_ms = 20;
+}
+
+// StateMachineOverview is one Step Functions workflow of the install and its failed runs over the lookback window.
+message StateMachineOverview {
+  // name: Display name.
+  string name = 1;
+  // state_machine_name: Physical name in Step Functions.
+  string state_machine_name = 2;
+  // area: Always HEALTH_AREA_INFRASTRUCTURE.
+  HealthArea area = 3 [(validate.rules).enum.defined_only = true];
+
+  // Sum over lookback window.
+  int64 failed = 10;
+  int64 timed_out = 11;
+  int64 aborted = 12;
 }
 
 message SqsQueueOverview {

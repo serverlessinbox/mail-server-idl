@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package console.v1;
 
+import "installation/v1/monitoring.proto";
+
 // ConsoleService serves the admin console's summary and the caller's own console preferences.
 service ConsoleService {
   // GetConsoleSummary returns the facts the console's home and health views show. Read-only.
@@ -23,6 +25,7 @@ enum SummarySection {
   SUMMARY_SECTION_SES = 3;
   SUMMARY_SECTION_ACCOUNTS = 4;
   SUMMARY_SECTION_THROTTLING = 5;
+  SUMMARY_SECTION_HEALTH = 6;
 }
 
 // CappedCount is a count over the first 100 rows of its source list.
@@ -68,6 +71,24 @@ message ThrottlingSummary {
   bool near_concurrency_limit = 2;
 }
 
+// AreaAttention is one product area that needs attention, with its counts over the last 60 minutes.
+message AreaAttention {
+  // area: The product area. Never HEALTH_AREA_UNSPECIFIED.
+  installation.v1.HealthArea area = 1;
+  // errors: Errors of the area's Lambdas, plus failed, timed-out and aborted runs of its workflows.
+  int64 errors = 2;
+  // throttles: Throttles of the area's Lambdas.
+  int64 throttles = 3;
+}
+
+// HealthSummary lists the product areas that need attention. An area needs attention when errors > 0
+// or throttles > 0, summed over its members over the last 60 minutes; a workflow member contributes to
+// errors and never to throttles. Entries are in ascending HealthArea number, one per area, and the list
+// is empty when every area is quiet.
+message HealthSummary {
+  repeated AreaAttention areas_needing_attention = 1;
+}
+
 // GetConsoleSummaryRequest requests the console summary.
 message GetConsoleSummaryRequest {}
 
@@ -82,6 +103,9 @@ message GetConsoleSummaryResponse {
   optional int64 failed_messages_total = 6;
   // unavailable: Sections whose source failed; each is absent from this response.
   repeated SummarySection unavailable = 7;
+  // health: Product areas needing attention. Absent when its read failed; the response then lists
+  // SUMMARY_SECTION_HEALTH and SUMMARY_SECTION_THROTTLING in unavailable, since both come from one read.
+  HealthSummary health = 8;
 }
 
 // ConsolePreferences holds the caller's own console settings.
