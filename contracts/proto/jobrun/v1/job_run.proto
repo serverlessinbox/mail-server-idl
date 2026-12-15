@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package jobrun.v1;
+
+// Input the job-run state machine passes to each run of a job. Carries identifiers only; the run
+// reads everything else it needs from storage, so no secret or option travels in the execution input.
+message JobRunInput {
+  // The tenant that owns the job. Pass the tenant the job was scheduled for; the run scopes every read and write to it.
+  string tenant_id = 1 [json_name = "tenantId"];
+  // The job to run for the tenant. Must name an existing job of that tenant, or the run fails.
+  string job_id = 2 [json_name = "jobId"];
+}
+
+// Result one run of a job returns to the state machine, which decides from it whether to run again.
+message JobRunResult {
+  // Whether the job has more work for another run, or has finished. Unspecified is never a valid answer.
+  JobRunOutcome outcome = 1 [json_name = "outcome"];
+}
+
+// Outcome of one run of a job.
+enum JobRunOutcome {
+  // Default value. A run that reports it is a defect; the state machine treats it as a failure.
+  JOB_RUN_OUTCOME_UNSPECIFIED = 0;
+  // The job has more work. The state machine starts another run for the same tenant and job.
+  JOB_RUN_OUTCOME_CONTINUE = 1;
+  // The job has no more work. The state machine stops and does not start another run.
+  JOB_RUN_OUTCOME_ENDED = 2;
+}

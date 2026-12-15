@@ -18,6 +18,10 @@ managed:
       path: runtime/v1
       value: @GO_PACKAGE_PREFIX@/contracts/runtime/v1;runtimev1
       module: buf.build/serverlessinbox/mail-server-idl-contracts
+    - file_option: go_package
+      path: jobrun/v1
+      value: @GO_PACKAGE_PREFIX@/contracts/jobrun/v1;jobrunv1
+      module: buf.build/serverlessinbox/mail-server-idl-contracts
 plugins:
   - local: ../tools/bin/protoc-gen-go
     out: .
