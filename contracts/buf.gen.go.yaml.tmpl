@@ -1,0 +1,25 @@
+version: v2
+managed:
+  enabled: true
+  disable:
+    - file_option: java_package
+    - file_option: java_outer_classname
+    - file_option: java_multiple_files
+    - file_option: java_string_check_utf8
+    - file_option: objc_class_prefix
+    - file_option: csharp_namespace
+    - file_option: php_namespace
+    - file_option: php_metadata_namespace
+    - file_option: ruby_package
+    - file_option: optimize_for
+    - file_option: cc_enable_arenas
+  override:
+    - file_option: go_package
+      path: runtime/v1
+      value: @GO_PACKAGE_PREFIX@/contracts/runtime/v1;runtimev1
+      module: buf.build/serverlessinbox/mail-server-idl-contracts
+plugins:
+  - local: ../tools/bin/protoc-gen-go
+    out: .
+    opt:
+      - module=@GO_MODULE_TRIM@

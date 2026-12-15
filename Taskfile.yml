@@ -81,6 +81,30 @@ tasks:
     cmds:
       - task -d push-ws breaking
 
+  contracts:generate:go:
+    desc: Generate Go types for contracts protocol (output outside this repo)
+    vars:
+      OUTPUT_DIR: '{{.OUTPUT_DIR}}'
+      GO_PACKAGE_PREFIX: '{{.GO_PACKAGE_PREFIX}}'
+      GO_MODULE_TRIM: '{{.GO_MODULE_TRIM}}'
+    cmds:
+      - task -d contracts generate:go OUTPUT_DIR={{.OUTPUT_DIR}} GO_PACKAGE_PREFIX={{.GO_PACKAGE_PREFIX}} GO_MODULE_TRIM={{.GO_MODULE_TRIM}}
+
+  contracts:generate:ts:
+    desc: Generate TypeScript types for contracts protocol (output outside this repo)
+    cmds:
+      - task -d contracts generate:ts OUTPUT_DIR={{.OUTPUT_DIR}}
+
+  contracts:lint:
+    desc: Lint contracts protobuf definitions
+    cmds:
+      - task -d contracts lint
+
+  contracts:breaking:
+    desc: Run breaking-change checks for contracts protos
+    cmds:
+      - task -d contracts breaking
+
   user-api:generate:go:
     desc: Generate Go types for User API protocol (output outside this repo)
     vars:

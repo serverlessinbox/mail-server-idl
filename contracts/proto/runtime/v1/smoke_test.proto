@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package runtime.v1;
+
+// Probe the Lambda smoke-test seam sends to confirm the deployed code still fits its configuration.
+message SmokeTestProbe {
+  // Set to true by the probe. The Lambda answers with SmokeTestAnswer and does not run its real handler.
+  bool serverless_inbox_smoke_test = 1 [json_name = "serverlessInboxSmokeTest"];
+}
+
+// Answer to SmokeTestProbe, returned by the Lambda smoke-test seam.
+message SmokeTestAnswer {
+  // True when the Lambda's configured checks pass. False makes the updater roll the code back.
+  bool serverless_inbox_smoke_test_ok = 1 [json_name = "serverlessInboxSmokeTestOk"];
+}

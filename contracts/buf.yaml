@@ -1,0 +1,20 @@
+version: v2
+modules:
+
+  - path: proto
+    name: buf.build/serverlessinbox/mail-server-idl-contracts
+lint:
+
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_VERSION_SUFFIX
+    - PACKAGE_DIRECTORY_MATCH
+    - DIRECTORY_SAME_PACKAGE
+    - PACKAGE_SAME_DIRECTORY
+breaking:
+
+  use:
+    - FILE
+  except:
+    - FILE_SAME_GO_PACKAGE
