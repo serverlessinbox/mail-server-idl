@@ -106,8 +106,8 @@ message CreateResourceAccountRequest {
     min_len: 1
     pattern: "^dom_[a-zA-Z0-9_-]{21}$"
   }];
-  // resource_class: Type of resource this account represents.
-  ResourceClass resource_class = 5;
+  // resource_class: Type of resource this account represents. Required: UNSPECIFIED is refused.
+  ResourceClass resource_class = 5 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
 }
 
 message CreateResourceAccountResponse {

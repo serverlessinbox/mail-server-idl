@@ -30,8 +30,10 @@ message GetOverviewRequest {
   // most 60 datapoints: at least ceil(lookback_minutes / 60) * 60 seconds.
   int32 period_seconds = 2 [(validate.rules).int32 = {gte: 60, lte: 3600}];
 
-  // area: Limits lambdas to one product area. Unset returns every discovered
-  // Lambda. Set returns only the Lambdas of that area and fills duration_p95_ms.
+  // area: Limits the result to one product area. Unset returns every discovered
+  // Lambda and every API, CloudFront and queue row. Set returns only the Lambdas of
+  // that area and fills duration_p95_ms. It returns no API, CloudFront or queue rows,
+  // which belong to no area; state_machines follows its own rule.
   optional HealthArea area = 3 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
 }
 

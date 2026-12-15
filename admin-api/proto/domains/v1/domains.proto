@@ -236,8 +236,8 @@ message AddDomainRequest {
   optional bool dmarc_enabled = 6;
   // spf_mode: SPF handling mode (default CREATE_IF_MISSING)
   optional SPFMode spf_mode = 7 [(validate.rules).enum.defined_only = true];
-  // spf_value: Optional SPF record value (used with FORCE_VALUE)
-  optional string spf_value = 8;
+  // spf_value: Optional SPF record value (used with FORCE_VALUE). Must be an SPF record (v=spf1 followed by single-space separated terms) of at most 255 characters.
+  optional string spf_value = 8 [(validate.rules).string = {max_len: 255, pattern: "(?i)^v=spf1( [\\x21\\x23-\\x5b\\x5d-\\x7e]+)*$"}];
 }
 
 // AddDomainResponse returns the newly created domain.
@@ -265,7 +265,7 @@ message ListDomainsRequest {
   // page_size: Maximum number of domains to return per page (default: 50, max: 100)
   optional int32 page_size = 1 [(validate.rules).int32 = {gte: 1, lte: 100}];
   // page_token: Token from previous response to retrieve the next page
-  optional string page_token = 2;
+  optional string page_token = 2 [(validate.rules).string.max_len = 512];
 }
 
 // ListDomainsResponse contains domains for a page and optionally a token for the next page.
@@ -291,7 +291,8 @@ message UpdateDomainRequest {
   optional bool receive_enabled = 5;
   optional bool dmarc_enabled = 6;
   optional SPFMode spf_mode = 7 [(validate.rules).enum.defined_only = true];
-  optional string spf_value = 8;
+  // spf_value: New SPF record value. Same format as AddDomainRequest.spf_value.
+  optional string spf_value = 8 [(validate.rules).string = {max_len: 255, pattern: "(?i)^v=spf1( [\\x21\\x23-\\x5b\\x5d-\\x7e]+)*$"}];
 }
 
 // UpdateDomainResponse returns the updated domain.
@@ -426,7 +427,7 @@ message SendTestEmailRequest {
   TestEmailType test_type = 4 [(validate.rules).enum.defined_only = true];
   
   // message_class: Category of email for tracking (optional, defaults to TRANSACTIONAL)
-  optional common.v1.MessageClass message_class = 5;
+  optional common.v1.MessageClass message_class = 5 [(validate.rules).enum.defined_only = true];
 }
 
 message SendTestEmailResponse {
