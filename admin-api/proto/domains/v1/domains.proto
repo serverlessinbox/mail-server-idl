@@ -57,7 +57,8 @@ enum DNSApplyStatus {
 
 // DomainDnsStatus is the single DNS state of a domain, derived from the apply state and the last DNS check.
 // The first matching rule applies, in this order: APPLY_FAILED when the apply state is APPLY_FAILED;
-// CHECKING when required records are not valid and the apply state is APPLIED; WAITING_FOR_DNS when required
+// CHECKING when required records are not valid and the apply state is APPLIED; CHECK_FAILED when DNS could not be read;
+// WAITING_FOR_DNS when required
 // records are not valid and no required record exists; REQUIRED_RECORDS_WRONG when required records are not valid;
 // RECOMMENDED_RECORDS_MISSING when recommended records are not valid; WORKING otherwise.
 enum DomainDnsStatus {
@@ -68,6 +69,7 @@ enum DomainDnsStatus {
   DOMAIN_DNS_STATUS_CHECKING = 4;
   DOMAIN_DNS_STATUS_RECOMMENDED_RECORDS_MISSING = 5;
   DOMAIN_DNS_STATUS_WORKING = 6;
+  DOMAIN_DNS_STATUS_CHECK_FAILED = 7;  // DNS could not be read; nothing is known about the records
 }
 
 // DNSRecordRequirement indicates whether a record is required or recommended.
@@ -143,13 +145,23 @@ message Domain {
   bool is_placeholder = 23;
 }
 
+// An application-added DNS record, identified by name and type.
+message AppliedDNSRecord {
+  string name = 1;               // FQDN without trailing dot
+  DNSRecordType record_type = 2; // CNAME, MX or TXT
+}
+
 message DNSApplyState {
+  reserved 6;
+  reserved "applied_record_names";
+
   DNSApplyStatus status = 1;
   optional DNSProviderType provider_type = 2;
   optional google.protobuf.Timestamp last_attempt_at = 3;
   optional google.protobuf.Timestamp last_success_at = 4;
   optional string last_error = 5;
-  repeated string applied_record_names = 6;
+  // Records the application added to DNS, in insertion order. Holds at most the records of one domain; not paged.
+  repeated AppliedDNSRecord applied_records = 7;
 }
 
 // DNSRecord represents a DNS record required for domain verification.
