@@ -10,6 +10,7 @@ import "google/protobuf/timestamp.proto";
 // A remote connection stores one IMAP login for 24 hours from its creation. Any number of jobs may
 // run on it one after another until it expires. A job runs on the server after the request returns.
 // Import reads mail from the external server into one account of the user.
+// Export pushes mail of one account to an external server.
 //
 // Every method requires the jobs scope; a token whose scope claim lacks it is refused with HTTP 403.
 // The user is the authenticated principal; no request names a user or a tenant. A user has at most
@@ -93,6 +94,27 @@ service JobsService {
   // Fails with HTTP 500 for an internal failure.
   rpc StartImport(StartImportRequest) returns (StartImportResponse);
 
+  // StartExport starts an export of one account of the user to a destination and returns at once.
+  // Checks run in this order: field validation, account resolution, mailbox resolution, start limit,
+  // destination check, the start. A destination connection serves one job at a time; the user has one
+  // active job across all kinds.
+  //
+  // Requires the right export/write, which personal access tokens and scope-limited sessions never hold.
+  // The archive arm needs no connection, so the 404 for connection_id does not apply to it. Its file is
+  // available for 7 days after the job finishes.
+  //
+  // Fails with HTTP 400 when a field is missing or malformed; the message names the field and never
+  // echoes a value. This includes export_from not earlier than export_until, more than 200 mailbox_ids,
+  // no destination set, a malformed account_id, an owned account that holds no mail, and an archive
+  // format other than ARCHIVE_FORMAT_ZIP_MBOX or ARCHIVE_FORMAT_ZIP_EML. Fails with HTTP 403 when the
+  // session is a personal access token session or does not hold export/write. Fails with HTTP 404 for
+  // account_id when the account is absent, not owned, belongs to another tenant or was deleted; for a
+  // mailbox_ids entry that is not a mailbox of that account; and for connection_id when the connection
+  // is absent, belongs to another user, has expired, has been removed or is not INSPECTED. Fails with
+  // HTTP 409 ACTIVE_JOB when the user already has an active job. Fails with HTTP 409 START_LIMIT when the
+  // start limit is reached. Fails with HTTP 500 for an internal failure.
+  rpc StartExport(StartExportRequest) returns (StartExportResponse);
+
   // GetJob returns one job of the user.
   //
   // Fails with HTTP 404 when no job with that id belongs to the user.
@@ -108,8 +130,8 @@ service JobsService {
 
   // CancelJob asks for a job to stop and returns the job as it stands.
   //
-  // A queued job becomes CANCELLED at once. A running job sets cancel_requested and stops within
-  // one progress save; poll GetJob until its status is CANCELLED. Cancelling a finished job
+  // A queued job becomes CANCELLED at once. A running import or export sets cancel_requested and
+  // stops within one progress save; poll GetJob until its status is CANCELLED. Cancelling a finished job
   // returns it unchanged, so the call can be repeated safely.
   //
   // Fails with HTTP 404 when no job with that id belongs to the user.
@@ -124,7 +146,7 @@ enum JobKind {
   // Imports mail from an external mail source, such as an IMAP account, into the user's mailbox.
   JOB_KIND_IMPORT = 1;
 
-  // Export job. No operation of this service starts one.
+  // Pushes mail from an account of the user to an external mail server.
   JOB_KIND_EXPORT = 2;
 }
 
@@ -191,6 +213,10 @@ enum JobErrorCode {
   // A message from the source could not be parsed as an email. The message is counted as failed; the
   // job continues.
   JOB_ERROR_CODE_INVALID_MESSAGE = 10;
+
+  // The destination server refused to store mail: no permission, no quota left, or a message larger
+  // than it accepts. The job stops; mail already stored remains there.
+  JOB_ERROR_CODE_DESTINATION_REJECTED = 11;
 }
 
 // How the connection to the IMAP server is secured.
@@ -493,6 +519,61 @@ message StartImportResponse {
   Job job = 1;
 }
 
+// Request to start an export.
+message StartExportRequest {
+  // Inclusive lower bound on the time a message was received. Unset means no lower bound.
+  optional google.protobuf.Timestamp export_from = 10;
+
+  // Exclusive upper bound on the time a message was received. Unset means no upper bound. Both set:
+  // export_from must be earlier.
+  optional google.protobuf.Timestamp export_until = 11;
+
+  // Ids of the mailboxes to export. At most 200, each 1 to 255 bytes. Empty means every mailbox
+  // except Trash and Junk, which are exported only when named here.
+  repeated string mailbox_ids = 12;
+
+  // Id of the account the mail is read from. Required, 1 to 255 bytes. Only accounts the user owns
+  // that hold mail are accepted.
+  string account_id = 13;
+
+  // Where the mail goes. Exactly one arm must be set, else HTTP 400.
+  oneof destination {
+    ImapExportDestination imap = 20;
+    ArchiveExportDestination archive = 21;
+  }
+}
+
+// Destination of an export pushed to an IMAP server.
+message ImapExportDestination {
+  // Id of the connection to push to. Required, 1 to 128 bytes. A connection of the user in state INSPECTED.
+  string connection_id = 1;
+}
+
+// Destination of an export written to a downloadable archive file. Needs no connection.
+message ArchiveExportDestination {
+  // Format of the archive. ARCHIVE_FORMAT_ZIP_MBOX or ARCHIVE_FORMAT_ZIP_EML; any other value,
+  // including ARCHIVE_FORMAT_UNSPECIFIED, is refused with HTTP 400.
+  ArchiveFormat format = 1;
+}
+
+// Format of an export archive.
+enum ArchiveFormat {
+  // Not set. A server never returns this value.
+  ARCHIVE_FORMAT_UNSPECIFIED = 0;
+
+  // A zip file holding the mail in mbox format.
+  ARCHIVE_FORMAT_ZIP_MBOX = 1;
+
+  // A zip file holding the mail as one EML file per message.
+  ARCHIVE_FORMAT_ZIP_EML = 2;
+}
+
+// Response to StartExport.
+message StartExportResponse {
+  // The job that was queued.
+  Job job = 1;
+}
+
 // Request for one job.
 message GetJobRequest {
   // Identifier of the job, as returned when it was started or listed.
@@ -592,10 +673,13 @@ message Job {
   // may no longer exist when the job is read.
   string account_id = 15;
 
-  // Kind-specific details. Set when kind is JOB_KIND_IMPORT.
+  // Kind-specific details. Set when kind is JOB_KIND_IMPORT or JOB_KIND_EXPORT.
   oneof detail {
     // Details of an import job, including the connection it uses. Never includes the password.
     ImportDetail import = 20;
+
+    // Details of an export job. Set when kind is JOB_KIND_EXPORT.
+    ExportDetail export = 21;
   }
 }
 
@@ -640,8 +724,51 @@ message ImapSourceDetail {
   bool include_deleted = 6;
 }
 
+// Details of an export job.
+message ExportDetail {
+  // Where the mail goes. Never includes a password.
+  oneof destination {
+    // Details of the IMAP connection the job pushes to.
+    ImapConnectionDetail imap = 1;
+
+    // Details of the archive the job writes.
+    ArchiveDetail archive = 2;
+  }
+
+  // The start of the window the job exports, inclusive.
+  optional google.protobuf.Timestamp export_from = 10;
+
+  // The end of the window, exclusive.
+  optional google.protobuf.Timestamp export_until = 11;
+
+  // The mailboxes the job was limited to, as ids. Empty means every mailbox except Trash and Junk.
+  repeated string mailbox_ids = 12;
+}
+
+// Details of an archive export.
+message ArchiveDetail {
+  // Format of the archive.
+  ArchiveFormat format = 1;
+
+  // Set when the job SUCCEEDED and the archive has not expired, and the session is not a
+  // personal-access-token session.
+  optional string blob_id = 2;
+
+  // When the archive file is deleted; set for an archive export that SUCCEEDED.
+  optional google.protobuf.Timestamp expires_at = 3;
+
+  // Size of the archive file, in bytes.
+  uint64 archive_bytes = 4;
+}
+
 // Message counts of a job. Each count is the number of messages, except bytes which is the total
 // size of the messages read.
+//
+// For an export, discovered is the messages read; created, the messages appended to the destination;
+// merged, the messages found already present on the destination; skipped, the messages outside the
+// window; failed, the messages that could not be read or stored, including those over the
+// destination's APPENDLIMIT or the per-message limit; bytes, the bytes sent. An email in several
+// selected mailboxes counts once per mailbox, because the counters count copies.
 message JobCounters {
   // Messages found in the folders the job covers.
   uint64 discovered = 1;
@@ -667,7 +794,7 @@ message JobCounters {
 // Progress of one folder within a job.
 message FolderProgress {
   // Full path of the folder, decoded to UTF-8 with the source's hierarchy delimiter. The same name
-  // ImapFolder.name reports.
+  // ImapFolder.name reports. For an export, the mailbox's full path.
   string name = 1;
 
   // Where the folder stands.
