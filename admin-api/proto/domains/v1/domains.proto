@@ -143,6 +143,12 @@ message Domain {
   optional DomainDnsStatus dns_status = 22 [(validate.rules).enum.defined_only = true];
   // True when name ends with ".mail.internal", the installation's built-in domain.
   bool is_placeholder = 23;
+
+  // Local part of the system sender address (the part before @). Always set: the stored value, else "noreply".
+  // Changed only through SetDomainSystemSender.
+  string system_sender_local_part = 24;
+  // True when no system sender local part is stored, so the default applies. Changed only through SetDomainSystemSender.
+  bool system_sender_is_default = 25;
 }
 
 // An application-added DNS record, identified by name and type.
@@ -405,6 +411,27 @@ message SetDomainCatchAllResponse {
 }
 
 // ============================================
+// System Sender Operations - Request/Response
+// ============================================
+
+// SetDomainSystemSenderRequest sets the local part of the domain's system sender address.
+message SetDomainSystemSenderRequest {
+  // domain_id: The domain ID to update
+  string domain_id = 1 [(validate.rules).string = {
+    min_len: 1
+    pattern: "^dom_[a-zA-Z0-9_-]{21}$"
+  }];
+  // local_part: Local part of the system sender address (the part before @). Unset or empty resets to the default, "noreply".
+  // The service trims and lower-cases the value before validating it. Role names (for example "postmaster") are rejected.
+  optional string local_part = 2 [(validate.rules).string.max_len = 64];
+}
+
+// SetDomainSystemSenderResponse returns the updated domain.
+message SetDomainSystemSenderResponse {
+  Domain domain = 1;  // The domain after the change
+}
+
+// ============================================
 // Test Email Operations
 // ============================================
 
@@ -502,6 +529,11 @@ service DomainsService {
 
   // SetDomainCatchAll sets the account that receives unknown addresses on a domain, or turns catch-all off.
   rpc SetDomainCatchAll(SetDomainCatchAllRequest) returns (SetDomainCatchAllResponse);
+
+  // System sender
+
+  // SetDomainSystemSender sets the local part of the domain's system sender address, or resets it to the default.
+  rpc SetDomainSystemSender(SetDomainSystemSenderRequest) returns (SetDomainSystemSenderResponse);
 
   // Testing
   

@@ -18,6 +18,7 @@ enum MailLogOutcome {
   MAIL_LOG_OUTCOME_INACTIVE_ALIAS = 4;     // The alias exists but is inactive; final, not retried
   MAIL_LOG_OUTCOME_DELIVERY_FAILED = 5;    // Not stored because of an infrastructure failure; the message is retried. failure says which step failed
   MAIL_LOG_OUTCOME_DISCARDED = 6;          // Not stored: the recipient's Sieve script discarded it. filter_script_id names the script
+  MAIL_LOG_OUTCOME_SYSTEM_ADDRESS = 7;     // Not stored: the address is the domain's system address, which takes no mail; final, not retried
 }
 
 // MailLogRoute says how an inbound address was matched to a mailbox.
