@@ -4,6 +4,7 @@ package installation.v1;
 
 import "installation/v1/audit.proto";
 import "installation/v1/monitoring.proto";
+import "installation/v1/send_limits.proto";
 import "installation/v1/setup.proto";
 import "installation/v1/status.proto";
 
@@ -11,6 +12,12 @@ import "installation/v1/status.proto";
 service InstallationService {
   // GetStatus returns a snapshot of the SES account state and operational hints. Read-only.
   rpc GetStatus(installation.v1.GetStatusRequest) returns (installation.v1.GetStatusResponse);
+
+  // GetSendLimits returns the effective daily send limits, the stored pair or the built-in defaults when none is stored. Read-only.
+  rpc GetSendLimits(installation.v1.GetSendLimitsRequest) returns (installation.v1.GetSendLimitsResponse);
+
+  // UpdateSendLimits sets the daily send limits; absent fields keep their stored value. Audited.
+  rpc UpdateSendLimits(installation.v1.UpdateSendLimitsRequest) returns (installation.v1.UpdateSendLimitsResponse);
 
   // RequestSesProductionAccess submits a production-access review request to AWS for this installation.
   // Refused with ERROR_CODE_CONFLICT, reason INVALID_STATE, unless production_access_requestable is true.

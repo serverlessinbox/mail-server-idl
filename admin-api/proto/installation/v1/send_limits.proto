@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package installation.v1;
+
+import "validate/validate.proto";
+
+// ============================================
+// Daily send limits
+// ============================================
+//
+// The daily send limits bound how much mail this installation sends through its shared SES identity:
+// a recipient budget per person and a forward cap per mailbox account. Both reset at 00:00 UTC.
+// A value of 0 means no limit.
+
+// SendLimits is the pair of daily send limits in effect for the installation.
+message SendLimits {
+  // Recipients one person may send to per UTC day, per message class. 0 means no limit.
+  // The count resets at 00:00 UTC.
+  uint32 daily_recipients_per_sender = 1 [(validate.rules).uint32 = {lte: 100000}];
+
+  // Mail forwards one mailbox account may make per UTC day. 0 means no limit.
+  // The count resets at 00:00 UTC.
+  uint32 daily_forwards_per_account = 2 [(validate.rules).uint32 = {lte: 100000}];
+}
+
+message GetSendLimitsRequest {
+  // Reserved for future options.
+}
+
+message GetSendLimitsResponse {
+  // The effective daily send limits: the stored pair, or the built-in defaults when none is stored.
+  SendLimits send_limits = 1;
+}
+
+message UpdateSendLimitsRequest {
+  // At least one field must be present; a request with neither is refused.
+
+  // The new daily recipient budget per person. Absent keeps the stored value. 0 stores no limit.
+  optional uint32 daily_recipients_per_sender = 1 [(validate.rules).uint32 = {lte: 100000}];
+
+  // The new daily forward cap per mailbox account. Absent keeps the stored value. 0 stores no limit.
+  optional uint32 daily_forwards_per_account = 2 [(validate.rules).uint32 = {lte: 100000}];
+}
+
+message UpdateSendLimitsResponse {
+  // The effective daily send limits after the change.
+  SendLimits send_limits = 1;
+}
