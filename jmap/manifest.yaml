@@ -8,6 +8,7 @@ capabilities:
   - https://specs.serverlessinbox.com/websocket
   - https://specs.serverlessinbox.com/identity-extras
   - urn:ietf:params:jmap:sieve
+  - urn:ietf:params:jmap:vacationresponse
 methods:
   - name: Mailbox/get
     capability: urn:ietf:params:jmap:mail
@@ -267,6 +268,16 @@ methods:
     capability: urn:ietf:params:jmap:sieve
     argsSchema: schemas/methods/SieveScript.validate.args.schema.json
     responseSchema: schemas/methods/SieveScript.validate.response.schema.json
+
+  - name: VacationResponse/get
+    capability: urn:ietf:params:jmap:vacationresponse
+    argsSchema: schemas/methods/VacationResponse.get.args.schema.json
+    responseSchema: schemas/methods/VacationResponse.get.response.schema.json
+
+  - name: VacationResponse/set
+    capability: urn:ietf:params:jmap:vacationresponse
+    argsSchema: schemas/methods/VacationResponse.set.args.schema.json
+    responseSchema: schemas/methods/VacationResponse.set.response.schema.json
 
   - name: PushSubscription/get
     capability: urn:ietf:params:jmap:core

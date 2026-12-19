@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://serverlessinbox.com/schemas/jmap/methods/VacationResponse.set.args.schema.json",
+  "title": "VacationResponse/set args",
+  "description": "Arguments for VacationResponse/set (RFC 8621 section 8). Creates, updates, or destroys VacationResponse objects, as a standard /set method (RFC 8620 section 5.3).",
+  "type": "object",
+  "properties": {
+    "accountId": { "$ref": "../core/types.schema.json#/$defs/AccountId", "description": "The account to apply changes to." },
+    "ifInState": { "type": ["string", "null"], "description": "Optimistic concurrency guard. Fails with stateMismatch if the VacationResponse state differs." },
+    "create": {
+      "type": ["object", "null"],
+      "description": "Map of client-assigned creation ids to VacationResponse create objects.",
+      "propertyNames": { "$ref": "../core/types.schema.json#/$defs/CreationId" },
+      "additionalProperties": { "$ref": "../core/types.schema.json#/$defs/VacationResponseCreate" }
+    },
+    "update": {
+      "type": ["object", "null"],
+      "description": "Map of VacationResponse id to PatchObject. The only valid id is \"singleton\".",
+      "propertyNames": { "$ref": "../core/types.schema.json#/$defs/Id" },
+      "additionalProperties": { "$ref": "../core/types.schema.json#/$defs/PatchObject" }
+    },
+    "destroy": {
+      "type": ["array", "null"],
+      "description": "VacationResponse ids to delete.",
+      "items": { "$ref": "../core/types.schema.json#/$defs/Id" }
+    }
+  },
+  "required": ["accountId"]
+}

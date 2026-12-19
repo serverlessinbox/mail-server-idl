@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://serverlessinbox.com/schemas/jmap/methods/VacationResponse.get.response.schema.json",
+  "title": "VacationResponse/get response",
+  "description": "Response from VacationResponse/get (RFC 8621 section 8).",
+  "type": "object",
+  "properties": {
+    "accountId": { "$ref": "../core/types.schema.json#/$defs/AccountId", "description": "The account the VacationResponse belongs to." },
+    "state": { "type": "string", "description": "The current state of the VacationResponse type." },
+    "list": {
+      "type": "array",
+      "description": "The VacationResponse objects that were found.",
+      "items": { "$ref": "../core/types.schema.json#/$defs/VacationResponse" }
+    },
+    "notFound": {
+      "type": "array",
+      "description": "IDs from the request that could not be found.",
+      "items": { "$ref": "../core/types.schema.json#/$defs/Id" }
+    }
+  },
+  "required": ["accountId", "state", "list", "notFound"]
+}

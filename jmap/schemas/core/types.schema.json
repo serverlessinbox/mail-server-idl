@@ -573,6 +573,48 @@
       }
     },
 
+    "VacationResponse": {
+      "type": "object",
+      "description": "A JMAP VacationResponse object (RFC 8621 section 8). The account's single away-message setting.",
+      "properties": {
+        "id":        { "$ref": "#/$defs/Id", "description": "The id, always \"singleton\" (server-set, immutable)." },
+        "isEnabled": { "type": "boolean", "description": "Whether the away message is sent." },
+        "fromDate":  { "anyOf": [{ "$ref": "#/$defs/UTCDate" }, { "type": "null" }], "description": "Start of the period in which replies are sent, or null for immediately." },
+        "toDate":    { "anyOf": [{ "$ref": "#/$defs/UTCDate" }, { "type": "null" }], "description": "End of the period in which replies are sent, or null for indefinitely." },
+        "subject":   { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Subject of the reply, or null for the default subject." },
+        "textBody":  { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Plain-text body of the reply, or null." },
+        "htmlBody":  { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "HTML body of the reply, or null." }
+      },
+      "required": ["id"]
+    },
+
+    "VacationResponseCreate": {
+      "type": "object",
+      "description": "Client-settable fields when creating a VacationResponse (RFC 8621 section 8). The id is server-set and is not a create member; no property is required.",
+      "properties": {
+        "isEnabled": { "type": "boolean", "description": "Whether the away message is sent." },
+        "fromDate":  { "anyOf": [{ "$ref": "#/$defs/UTCDate" }, { "type": "null" }], "description": "Start of the period in which replies are sent, or null for immediately." },
+        "toDate":    { "anyOf": [{ "$ref": "#/$defs/UTCDate" }, { "type": "null" }], "description": "End of the period in which replies are sent, or null for indefinitely." },
+        "subject":   { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Subject of the reply, or null for the default subject." },
+        "textBody":  { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "Plain-text body of the reply, or null." },
+        "htmlBody":  { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "HTML body of the reply, or null." }
+      }
+    },
+
+    "VacationResponseUpdated": {
+      "type": "object",
+      "description": "The server-side changes reported for an updated VacationResponse (RFC 8620 section 5.3). Contains only the properties that changed.",
+      "properties": {
+        "id":        { "$ref": "#/$defs/Id", "description": "The id, always \"singleton\"." },
+        "isEnabled": { "type": "boolean", "description": "The new enabled flag." },
+        "fromDate":  { "anyOf": [{ "$ref": "#/$defs/UTCDate" }, { "type": "null" }], "description": "The new start of the period, or null." },
+        "toDate":    { "anyOf": [{ "$ref": "#/$defs/UTCDate" }, { "type": "null" }], "description": "The new end of the period, or null." },
+        "subject":   { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The new subject, or null." },
+        "textBody":  { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The new plain-text body, or null." },
+        "htmlBody":  { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The new HTML body, or null." }
+      }
+    },
+
     "NameComponent": {
       "type": "object",
       "description": "A single component of a JSContact name (RFC 9553 §2.2.1.2).",

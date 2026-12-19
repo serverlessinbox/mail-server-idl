@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package serverlessinbox.mailout.v1;
+
+// The kind of system-generated mail a SystemSend asks the sender to deliver.
+enum SystemSendKind {
+  // Not a valid kind; a message carrying it is rejected.
+  SYSTEM_SEND_KIND_UNSPECIFIED = 0;
+  // A rule's redirect action: the inbound message, forwarded to outside recipients.
+  SYSTEM_SEND_KIND_FORWARD = 1;
+  // A vacation (away) reply to the sender of an inbound message.
+  SYSTEM_SEND_KIND_AUTO_REPLY = 2;
+}
+
+// A message the stack sends on its own behalf, not for a user, queued for the sender.
+message SystemSend {
+  // The tenant that owns the account; a valid tenant id.
+  string tenant_id = 1;
+  // The account whose mail is sent; a valid account id.
+  string account_id = 2;
+  // The account owner's principal id, used as the SES tag; a valid principal id.
+  string principal_id = 3;
+  // The id of the sent message, derived from the inputs and never random; it names the stored MIME object.
+  string send_id = 4;
+  // What kind of system mail this is.
+  SystemSendKind kind = 5;
+  // The envelope sender, one address on a domain of the stack; the account's own address.
+  string mail_from = 6;
+  // The envelope recipients, 1 to 50 outside addresses.
+  repeated string rcpt_to = 7;
+  // The inbound SES message id that caused this send; for logs only.
+  string source_message_id = 8;
+}

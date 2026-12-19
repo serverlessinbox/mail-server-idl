@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package serverlessinbox.mailout.v1;
+
+// The queue message that carries one outgoing email submission from the API to the sender.
+message EmailSubmissionEnvelope {
+  // The tenant that owns the account.
+  string tenant_id = 1;
+  // The account the submission belongs to.
+  string account_id = 2;
+  // The principal (account owner) on whose behalf the submission is sent.
+  string principal_id = 3;
+  // The submission itself.
+  SubmissionPayload submission = 4;
+}
+
+// The stored state of one EmailSubmission. Dates are RFC 3339 UTC in whole seconds; an unset or zero date is the empty string.
+message SubmissionPayload {
+  // The submission id.
+  string id = 1;
+  // The identity the message is sent from.
+  string identity_id = 2;
+  // The id of the email being submitted.
+  string email_id = 3;
+  // The thread the email belongs to.
+  string thread_id = 4;
+  // The message class of the submitted email, as stored.
+  string message_class = 5;
+  // The SMTP envelope the message is sent with.
+  SubmissionEnvelope envelope = 6;
+  // When the submission is due to be sent; empty when unset.
+  string send_at = 7;
+  // The undo state of the submission, as its JMAP string value (pending, final or canceled).
+  string undo_status = 8;
+  // The submission status, as stored.
+  string submission_status = 9;
+  // Delivery status per recipient address.
+  map<string, RecipientDeliveryStatus> delivery_status = 10;
+  // Blob ids of the DSN messages received for this submission.
+  repeated string dsn_blob_ids = 11;
+  // Blob ids of the MDN messages received for this submission.
+  repeated string mdn_blob_ids = 12;
+  // When the submission was created; empty when unset.
+  string create_time = 13;
+  // When the submission was last updated; empty when unset.
+  string update_time = 14;
+  // The hidden envelope recipients, as stored.
+  repeated string hidden_rcpt_to = 15;
+}
+
+// The SMTP envelope of a submission: the sender and the recipients.
+message SubmissionEnvelope {
+  // The envelope sender.
+  SubmissionAddress mail_from = 1;
+  // The envelope recipients.
+  repeated SubmissionAddress rcpt_to = 2;
+}
+
+// One envelope address with its SMTP parameters.
+message SubmissionAddress {
+  // The address.
+  string email = 1;
+  // SMTP parameters of this address (for example BODY or SIZE), by name.
+  map<string, string> parameters = 2;
+}
+
+// The delivery status of one recipient of a submission.
+message RecipientDeliveryStatus {
+  // The SMTP reply text received for this recipient, when one was received.
+  optional string smtp_reply = 1;
+  // Delivery state as its JMAP string value (queued, yes, no or unknown).
+  string delivered = 2;
+  // Display state as its JMAP string value (unknown or yes).
+  string displayed = 3;
+}

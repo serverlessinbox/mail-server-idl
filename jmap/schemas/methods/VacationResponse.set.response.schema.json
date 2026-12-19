@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://serverlessinbox.com/schemas/jmap/methods/VacationResponse.set.response.schema.json",
+  "title": "VacationResponse/set response",
+  "description": "Response from VacationResponse/set (RFC 8621 section 8).",
+  "type": "object",
+  "properties": {
+    "accountId": { "$ref": "../core/types.schema.json#/$defs/AccountId", "description": "The account the changes were applied to." },
+    "oldState": { "type": ["string", "null"], "description": "The VacationResponse state before this set, or null if the server cannot calculate it." },
+    "newState": { "type": "string", "minLength": 1, "description": "The VacationResponse state after this set." },
+    "created": {
+      "type": ["object", "null"],
+      "description": "Successfully created VacationResponse objects, keyed by client creation id.",
+      "propertyNames": { "$ref": "../core/types.schema.json#/$defs/CreationId" },
+      "additionalProperties": { "$ref": "../core/types.schema.json#/$defs/VacationResponse" }
+    },
+    "updated": {
+      "type": ["object", "null"],
+      "description": "Map of successfully updated VacationResponse id to the server-side changes from every cause, or null when nothing changed server-side. Contains only changed properties.",
+      "propertyNames": { "$ref": "../core/types.schema.json#/$defs/Id" },
+      "additionalProperties": {
+        "anyOf": [
+          { "$ref": "../core/types.schema.json#/$defs/VacationResponseUpdated" },
+          { "type": "null" }
+        ]
+      }
+    },
+    "destroyed": {
+      "anyOf": [{ "type": "array", "items": { "$ref": "../core/types.schema.json#/$defs/Id" } }, { "type": "null" }],
+      "description": "VacationResponse ids that were successfully destroyed."
+    },
+    "notCreated": {
+      "type": ["object", "null"],
+      "description": "Creation ids that failed, with a SetError.",
+      "propertyNames": { "$ref": "../core/types.schema.json#/$defs/CreationId" },
+      "additionalProperties": { "$ref": "../core/types.schema.json#/$defs/SetError" }
+    },
+    "notUpdated": {
+      "type": ["object", "null"],
+      "description": "VacationResponse ids that failed to update, with a SetError.",
+      "propertyNames": { "$ref": "../core/types.schema.json#/$defs/Id" },
+      "additionalProperties": { "$ref": "../core/types.schema.json#/$defs/SetError" }
+    },
+    "notDestroyed": {
+      "type": ["object", "null"],
+      "description": "VacationResponse ids that failed to destroy, with a SetError.",
+      "propertyNames": { "$ref": "../core/types.schema.json#/$defs/Id" },
+      "additionalProperties": { "$ref": "../core/types.schema.json#/$defs/SetError" }
+    }
+  },
+  "required": ["accountId", "oldState", "newState"]
+}

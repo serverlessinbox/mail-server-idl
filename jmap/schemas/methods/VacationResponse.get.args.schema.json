@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://serverlessinbox.com/schemas/jmap/methods/VacationResponse.get.args.schema.json",
+  "title": "VacationResponse/get args",
+  "description": "Arguments for VacationResponse/get (RFC 8621 section 8). Fetches the VacationResponse object of an account.",
+  "type": "object",
+  "properties": {
+    "accountId": { "$ref": "../core/types.schema.json#/$defs/AccountId", "description": "The account to fetch the VacationResponse from." },
+    "ids": {
+      "anyOf": [
+        { "type": "array", "items": { "$ref": "../core/types.schema.json#/$defs/Id" } },
+        { "type": "null" }
+      ],
+      "description": "IDs of the VacationResponse objects to fetch. Null or omitted to fetch the singleton object. The only valid id is \"singleton\"."
+    },
+    "properties": {
+      "anyOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        { "type": "null" }
+      ],
+      "description": "VacationResponse properties to include in the response. Null or omitted for all properties. The id property is always returned."
+    }
+  },
+  "required": ["accountId"]
+}
