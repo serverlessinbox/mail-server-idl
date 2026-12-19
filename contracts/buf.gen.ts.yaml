@@ -22,6 +22,10 @@ managed:
       path: jobrun/v1
       value: github.com/serverlessinbox/mail-server-idl/contracts/jobrun/v1;jobrunv1
       module: buf.build/serverlessinbox/mail-server-idl-contracts
+    - file_option: go_package
+      path: mailout/v1
+      value: github.com/serverlessinbox/mail-server-idl/contracts/mailout/v1;mailoutv1
+      module: buf.build/serverlessinbox/mail-server-idl-contracts
 plugins:
 
   - remote: buf.build/bufbuild/es:v2.15.0
