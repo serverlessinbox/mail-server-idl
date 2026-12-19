@@ -19,8 +19,8 @@
     "yaml": "^2.4.5"
   },
   "scripts": {
-    "generate:ts": "ts-node --project tsconfig.scripts.json scripts/src/commands/generate-ts.ts",
-    "generate:go": "ts-node --project tsconfig.scripts.json scripts/src/commands/generate-go.ts",
+    "generate:ts": "TS_NODE_PROJECT=tsconfig.scripts.json node -r ts-node/register scripts/src/commands/generate-ts.ts",
+    "generate:go": "TS_NODE_PROJECT=tsconfig.scripts.json node -r ts-node/register scripts/src/commands/generate-go.ts",
     "test": "jest"
   }
 }
