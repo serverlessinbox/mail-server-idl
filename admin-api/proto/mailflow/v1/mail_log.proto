@@ -20,6 +20,7 @@ enum MailLogOutcome {
   MAIL_LOG_OUTCOME_DISCARDED = 6;          // Not stored: the recipient's Sieve script discarded it. filter_script_id names the script
   MAIL_LOG_OUTCOME_SYSTEM_ADDRESS = 7;     // Not stored: the address is the domain's system address, which takes no mail; final, not retried
   MAIL_LOG_OUTCOME_FORWARDED = 8;  // Not stored in a mailbox: a Sieve forward to an address outside the installation was queued; recipient is the target, forwarded_from the inbound message
+  MAIL_LOG_OUTCOME_AUTO_REPLIED = 9;  // Not stored in a mailbox: the account's away message was queued for a sender outside the installation; recipient is that sender, forwarded_from the answered inbound message
 }
 
 // MailLogRoute says how an inbound address was matched to a mailbox.
@@ -77,7 +78,7 @@ message MailLogEntry {
   MailLogFilterNote filter_note = 13;     // Set with filter_script_id when the script reported a note; unspecified otherwise
   optional string filter_script_id = 14;  // Id of the recipient account's Sieve script evaluated for this message; set when one was evaluated
   bool can_create_alias = 15;             // True when outcome is MAIL_LOG_OUTCOME_UNKNOWN_RECIPIENT and the recipient's domain is one of this installation's domains, or when route is MAIL_LOG_ROUTE_CATCH_ALL
-  optional string forwarded_from = 16;  // SES message ID of the inbound message a Sieve forward came from; set on a FORWARDED row and on the row of an inside forward's delivery
+  optional string forwarded_from = 16;  // SES message ID of the inbound message a Sieve forward or an away reply came from; set on a FORWARDED row, on an AUTO_REPLIED row and on the delivery row of an inside forward or of a reply to an own-domain sender
 }
 
 // ListMailLogRequest selects log entries for a time window and an optional recipient.
