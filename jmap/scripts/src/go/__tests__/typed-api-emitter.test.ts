@@ -1,5 +1,7 @@
 // Pins typed_client.go and typed_batch.go: the generated Go must already be in
 // gofmt layout, because no formatter runs after generation.
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { MethodCatalog } from '../../schema/method-catalog';
 import { SchemaNaming } from '../../schema/schema-naming';
 import { sampleManifest } from '../../testing/sample-manifest';
@@ -30,5 +32,15 @@ describe('TypedApiEmitter', () => {
 
     expect(source).toContain('func (tb *TypedBatch) ThreadGet(args ThreadGetArgs) BatchHandle[ThreadGetResponse] {');
     expect(source).toContain('\treturn BatchHandle[ThreadGetResponse]{callID: callID, methodName: "Thread/get"}\n');
+  });
+
+  it('keeps every response row per call id and looks a handle up by method name', () => {
+    const runtime = readFileSync(join(__dirname, '../../../go-runtime/batch.go.tmpl'), 'utf8');
+
+    expect(runtime).toContain('\t\tresult.byCallID[mc.CallID] = append(result.byCallID[mc.CallID], mc)\n');
+    expect(runtime).toContain(
+      '\tfor _, mc := range r.byCallID[callID] {\n\t\tif mc.Name == methodName || mc.Name == "error" {\n\t\t\treturn mc.Args, nil\n\t\t}\n\t}\n',
+    );
+    expect(runtime).toContain('raw, err := r.Raw(h.callID, h.methodName)');
   });
 });

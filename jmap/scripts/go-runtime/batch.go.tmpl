@@ -49,26 +49,29 @@ func (b *Batch) Request() *JMAPRequest {
 	}
 }
 
-// BatchResult holds the raw per-call responses keyed by callID.
+// BatchResult holds every response row keyed by callID, in response order: one
+// call can answer with more than one row (RFC 8620 §5.4 implicit responses).
 // Retrieve typed results via the package-level GetResult function.
 type BatchResult struct {
-	byCallID map[string]json.RawMessage
+	byCallID map[string][]MethodCall
 }
 
-// Raw returns the raw JSON args for the given callID, or an error if absent.
-func (r *BatchResult) Raw(callID string) (json.RawMessage, error) {
-	raw, ok := r.byCallID[callID]
-	if !ok {
-		return nil, fmt.Errorf("jmapsdk: no response for callID %q", callID)
+// Raw returns the JSON args of the first response for callID whose method name
+// is methodName or "error", or an error if no response matches.
+func (r *BatchResult) Raw(callID, methodName string) (json.RawMessage, error) {
+	for _, mc := range r.byCallID[callID] {
+		if mc.Name == methodName || mc.Name == "error" {
+			return mc.Args, nil
+		}
 	}
-	return raw, nil
+	return nil, fmt.Errorf("jmapsdk: no response for callID %q", callID)
 }
 
 // GetResult extracts and unmarshals the typed response for the given handle
 // from a BatchResult. It is a package-level generic function because Go does
 // not support generic methods.
 func GetResult[T any](r *BatchResult, h BatchHandle[T]) (*T, error) {
-	raw, err := r.Raw(h.callID)
+	raw, err := r.Raw(h.callID, h.methodName)
 	if err != nil {
 		return nil, err
 	}
@@ -103,9 +106,9 @@ func (tb *TypedBatch) Execute(ctx context.Context, c Client) (*BatchResult, erro
 	if err != nil {
 		return nil, err
 	}
-	result := &BatchResult{byCallID: make(map[string]json.RawMessage, len(resp.MethodResponses))}
+	result := &BatchResult{byCallID: make(map[string][]MethodCall, len(resp.MethodResponses))}
 	for _, mc := range resp.MethodResponses {
-		result.byCallID[mc.CallID] = mc.Args
+		result.byCallID[mc.CallID] = append(result.byCallID[mc.CallID], mc)
 	}
 	return result, nil
 }
