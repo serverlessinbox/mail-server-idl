@@ -21,6 +21,7 @@ enum MailLogOutcome {
   MAIL_LOG_OUTCOME_SYSTEM_ADDRESS = 7;     // Not stored: the address is the domain's system address, which takes no mail; final, not retried
   MAIL_LOG_OUTCOME_FORWARDED = 8;  // Not stored in a mailbox: a Sieve forward to an address outside the installation was queued; recipient is the target, forwarded_from the inbound message
   MAIL_LOG_OUTCOME_AUTO_REPLIED = 9;  // Not stored in a mailbox: the account's away message was queued for a sender outside the installation; recipient is that sender, forwarded_from the answered inbound message
+  MAIL_LOG_OUTCOME_FORWARDED_BY_FILTER = 10;  // Not stored in a mailbox: the original recipient's row when a mail filter forwarded the message and kept no copy
 }
 
 // MailLogRoute says how an inbound address was matched to a mailbox.
@@ -94,7 +95,7 @@ message ListMailLogRequest {
   // page_token: Opaque token from the previous response. Empty for the first page.
   optional string page_token = 5 [(validate.rules).string.max_len = 2048];
   // outcomes: Outcomes to keep. Empty keeps every outcome. Applied after the query, so a page may hold fewer rows than page_size while next_page_token is not empty.
-  repeated MailLogOutcome outcomes = 6 [(validate.rules).repeated = {max_items: 9, unique: true, items: {enum: {defined_only: true, not_in: [0]}}}];
+  repeated MailLogOutcome outcomes = 6 [(validate.rules).repeated = {max_items: 10, unique: true, items: {enum: {defined_only: true, not_in: [0]}}}];
   // subject: Text to find in the subject of the entries. Use it to locate one message by part of its subject.
   //   The value is trimmed, then matched as a case-insensitive substring of each entry's subject; no wildcards or regex.
   //   Unset or blank keeps every entry. Combined with outcomes by AND.
